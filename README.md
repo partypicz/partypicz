@@ -269,7 +269,7 @@ extra words and labels: the [album guide](album/README.md).
 
 | QR code designer | Live wall |
 |---|---|
-| <img src="docs/assets/screenshots/share.png" alt="QR code designer with a logo, rounded dots and a caption" width="400" /> | <img src="docs/assets/screenshots/wall.png" alt="Full-screen live wall showing a print credited to its photographer" width="400" /> |
+| <img src="docs/assets/screenshots/share.png" alt="QR & sharing tab: the TV link, the guest link, ending the event, gallery links" width="400" /> | <img src="docs/assets/screenshots/wall.png" alt="The live wall as a full-screen slideshow, each photo credited to its photographer" width="400" /> |
 
 ## Documentation
 
