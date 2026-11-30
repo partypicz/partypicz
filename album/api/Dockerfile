@@ -1,33 +1,38 @@
-# PartyPicz album API: the reactions (loves and likes) and the album tools.
-#   docker run ... partypicz-album-api                    serve the reactions API on :8000
-#   docker run ... partypicz-album-api build-album        build the album from /photos into /album
-#   docker run ... partypicz-album-api level-music        level /music-in into /site/music
-#   docker run ... partypicz-album-api reset-reactions    delete every reaction
+# PartyPicz album server: every album's photos, pages and reactions, and the album tools.
+# Built from the album/ folder (it carries the pages in web/html):
+#   docker build -f album/api/Dockerfile album
+#   docker run ... partypicz-album-api                 serve (port 8000)
+#   docker run ... partypicz-album-api help            the tools
 FROM python:3.12-alpine
 
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="PartyPicz album API" \
-      org.opencontainers.image.description="Reactions API and album tools for the PartyPicz album" \
+LABEL org.opencontainers.image.title="PartyPicz album server" \
+      org.opencontainers.image.description="Albums, reactions and album tools for PartyPicz" \
       org.opencontainers.image.source="https://github.com/partypicz/partypicz" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"
 
-RUN apk upgrade --no-cache && apk add --no-cache ffmpeg && mkdir -p /data /album /photos /site
+RUN apk upgrade --no-cache && apk add --no-cache ffmpeg && mkdir -p /data /albums /photos /music-in
 
 WORKDIR /app
-COPY reactions.py build_album.py level_music.py ./
-COPY --chmod=755 partypicz-album /usr/local/bin/partypicz-album
+COPY api/albums.py api/server.py api/cli.py api/level_music.py ./
+# The pages (templates for every album) and the samples: the Jane & Harry album and the default songs.
+COPY web/html/ /app/engine/
+COPY --chmod=755 api/partypicz-album /usr/local/bin/partypicz-album
 
-ENV DB=/data/reactions.db \
-    PHOTOS_JSON=/album/photos.json \
+ENV ALBUMS_DIR=/albums \
+    ENGINE_DIR=/app/engine \
+    DB=/data/reactions.db \
     PORT=8000 \
+    ALBUM_DOMAIN= \
+    ALBUM_ADMIN_TOKEN= \
     PUID= \
     PGID= \
     PYTHONDONTWRITEBYTECODE=1
 
 EXPOSE 8000
 VOLUME ["/data"]
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
   CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)" || exit 1
 
 ENTRYPOINT ["partypicz-album"]

@@ -53,7 +53,7 @@ function toLocalInput(ms: number | null): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-export function initialState(event?: AdminEvent, defaultCaptureMode: CaptureMode = "camera"): EventFormState {
+export function initialState(event?: AdminEvent, defaultCaptureMode: CaptureMode = "both"): EventFormState {
   return {
     name: event?.name ?? "",
     description: event?.description ?? "",

@@ -27,9 +27,9 @@ jobs:
       fail-fast: true
       matrix:
         image:
-          - { name: app, suffix: "", context: . }
-          - { name: album, suffix: "-album", context: album/web }
-          - { name: album-api, suffix: "-album-api", context: album/api }
+          - { name: app, suffix: "", context: ., file: Dockerfile }
+          - { name: album, suffix: "-album", context: album/web, file: album/web/Dockerfile }
+          - { name: album-api, suffix: "-album-api", context: album, file: album/api/Dockerfile }
         arch:
           - { platform: linux/amd64, runner: ubuntu-latest }
           - { platform: linux/arm64, runner: ubuntu-24.04-arm }
@@ -68,6 +68,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.image.context }}
+          file: ${{ matrix.image.file }}
           platforms: ${{ matrix.arch.platform }}
           build-args: VERSION=${{ steps.meta.outputs.version }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -194,7 +195,7 @@ jobs:
 
           1. Copy \`.env.example\` to \`.env\` and fill in at least \`PUBLIC_URL\` and \`ADMIN_PASSWORD\`.
           2. Start it: \`docker compose up -d\`
-             With the photo album for after the event: \`docker compose --profile album up -d\`
+             With the albums for after the event: set \`ALBUM_DOMAIN\` and \`ALBUM_ADMIN_TOKEN\`, then \`docker compose --profile album up -d\`
           3. Open \`PUBLIC_URL/admin\`, sign in as \`admin\`, create an event and print its QR code.
 
           Phones only open the camera on HTTPS pages: put PartyPicz behind a reverse proxy

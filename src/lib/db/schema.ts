@@ -333,7 +333,30 @@ export const cloudExports = sqliteTable(
   (t) => [index("cloud_exports_event_idx").on(t.eventId, t.createdAt)],
 );
 
+/**
+ * The event's album on the album server (album/ in the repository): one per
+ * event, at its own address, `https://<slug>.<ALBUM_DOMAIN>`. The slug is the
+ * album server's: the event's name and a random tag (`jane-harry-7k3q`).
+ */
+export const webAlbums = sqliteTable("web_albums", {
+  eventId: text("event_id")
+    .primaryKey()
+    .references(() => events.id, { onDelete: "cascade" }),
+  slug: text("slug").notNull().unique(),
+  /** JSON, read through `readAlbumSettings`: the words the hosts chose (title, date, message, closing date). */
+  settings: text("settings").notNull().default("{}"),
+  /** The last publish: `sending` photos, the server `building`, then `done` or `failed`. */
+  status: text("status", { enum: ["idle", "sending", "building", "done", "failed"] }).notNull().default("idle"),
+  done: integer("done").notNull().default(0),
+  total: integer("total").notNull().default(0),
+  error: text("error"),
+  photoCount: integer("photo_count").notNull().default(0),
+  publishedAt: integer("published_at"),
+  createdAt: integer("created_at").notNull().default(now),
+});
+
 export type EventRow = typeof events.$inferSelect;
+export type WebAlbumRow = typeof webAlbums.$inferSelect;
 export type PhotoRow = typeof photos.$inferSelect;
 export type SpotRow = typeof spots.$inferSelect;
 export type ActivityType = (typeof activity.$inferInsert)["type"];

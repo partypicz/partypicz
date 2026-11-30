@@ -18,13 +18,19 @@ by achedon12 (MIT). This first release is everything Guestroll 0.6.2 does, plus:
 
 ### Added
 
-- **The album**, for after the event (optional, `--profile album`): a landing
-  page, a photo album with full-screen slideshow and music, loves and likes,
-  "Download all" as a ZIP and an automatic closing date. Set up with one
-  `site.json`, with sample pictures and four CC0 songs to start from.
-- Album tools: `build-album` (from the cloud export folder or the admin's ZIP,
-  with neutral file names), `level-music` (every song at the same loudness),
-  `reset-reactions`.
+- **Albums**, for after the event (optional, `--profile album`): each event's
+  album at its own address, `https://<event-name>-<random tag>.<ALBUM_DOMAIN>`,
+  with a landing page, the photos, a full-screen slideshow with music, loves
+  and likes, "Download all" as a ZIP and a closing date. One album server
+  serves them all, each fully separate; a new album never reuses an old
+  address, and an unknown one shows "No album here".
+- The event's **Album** tab: *End event and publish album* (or *Publish album*
+  once it has ended), *Rebuild album* after photos are added, hidden or
+  deleted (only new photos are sent; the address and every love and like
+  stay), *Delete album*, the address with a QR code, and the album's words.
+- Album tools for albums made without the app: `new-album` (from a folder of
+  photos), `build-album`, `level-music` (every song at the same loudness),
+  `reset-reactions`, `delete-album`, `list`.
 - Live wall: a full-screen slideshow layout with a backdrop made from the
   photos, a QR card that comes back every few photos, an optional Wi-Fi QR so
   guests can join the venue's network, and a TV link that needs no sign-in,
@@ -46,6 +52,8 @@ by achedon12 (MIT). This first release is everything Guestroll 0.6.2 does, plus:
   "Please scan to send / Party Pictures!". Guestroll started with single photos
   in a white frame, 10 seconds, and the address always on screen. Every
   setting can still be changed per event.
+- **A new event lets guests use the camera or their photo library**
+  (`DEFAULT_CAPTURE_MODE` now defaults to `both`; Guestroll's was `camera`).
 
 ### Upgrading
 

@@ -1,8 +1,9 @@
 # Production setup. Every setting comes from `.env` (copy .env.example):
 #   cp .env.example .env && docker compose up -d
 #
-# The photo album for after the event (landing page, album, slideshow with music,
-# reactions) is optional: `docker compose --profile album up -d`. See album/README.md.
+# The albums for after the event (a page per event with its photos, a slideshow
+# with music, reactions) are optional: `docker compose --profile album up -d`.
+# See album/README.md.
 #
 # Put a TLS-terminating reverse proxy in front (Caddy, Traefik, nginx…):
 # phone cameras only open on HTTPS pages. See docs/deployment.md.
@@ -39,8 +40,8 @@ services:
     healthcheck:
       disable: true
 
-  # ── The album (optional): `docker compose --profile album up -d` ──────────
-  # Landing page, photo album and slideshow, for sharing the photos after the event.
+  # Albums (--profile album): every event's album at its own address,
+  # https://<album>.<ALBUM_DOMAIN>, published from the event's Album tab.
   album:
     image: ${ALBUM_IMAGE:-ghcr.io/partypicz/partypicz-album:latest}
     build: album/web
@@ -48,46 +49,41 @@ services:
     container_name: ${ALBUM_CONTAINER_NAME:-partypicz-album}
     restart: unless-stopped
     environment:
-      PUBLIC_URL: ${ALBUM_PUBLIC_URL:-}
       ALBUM_API: album-api:8000
-      PUID: ${PUID:-1000}
-      PGID: ${PGID:-1000}
       TZ: ${TZ:-UTC}
     ports:
       - "${ALBUM_BIND:-0.0.0.0}:${ALBUM_PORT:-8080}:80"
     volumes:
-      # Your site: site.json, img/, music/ (filled with the samples on first start).
-      - ${ALBUM_SITE_PATH:-./album-site}:/usr/share/nginx/html/site
-      # The built album (build-album writes it).
-      - ${ALBUM_PHOTOS_PATH:-./album-photos}:/usr/share/nginx/html/album/photos
+      - ${ALBUMS_PATH:-./albums}:/albums:ro
     depends_on:
       - album-api
 
-  # Reactions (loves and likes) and the album tools:
-  #   docker compose run --rm album-api build-album
-  #   docker compose run --rm album-api level-music
-  #   docker compose run --rm album-api reset-reactions
+  # The album server: receives the photos from the app, builds the albums,
+  # keeps the reactions. Its admin API is for the app only (ALBUM_ADMIN_TOKEN)
+  # and is never published. Tools: docker compose run --rm album-api help
   album-api:
     image: ${ALBUM_API_IMAGE:-ghcr.io/partypicz/partypicz-album-api:latest}
-    build: album/api
+    build:
+      context: album
+      dockerfile: api/Dockerfile
     profiles: ["album"]
     container_name: ${ALBUM_API_CONTAINER_NAME:-partypicz-album-api}
     restart: unless-stopped
     environment:
-      ALBUM_NAME: ${ALBUM_NAME:-photos}
+      ALBUM_DOMAIN: ${ALBUM_DOMAIN:-}
+      ALBUM_ADMIN_TOKEN: ${ALBUM_ADMIN_TOKEN:-}
       ALBUM_ZIP: ${ALBUM_ZIP:-true}
+      ALBUM_SAMPLE: ${ALBUM_SAMPLE:-true}
       PUID: ${PUID:-1000}
       PGID: ${PGID:-1000}
       RATE_PER_MIN: ${ALBUM_RATE_PER_MIN:-120}
       TZ: ${TZ:-UTC}
     volumes:
       - album-reactions:/data
-      - ${ALBUM_PHOTOS_PATH:-./album-photos}:/album
-      - ${ALBUM_SITE_PATH:-./album-site}:/site
-      # build-album reads the event's photos from here (e.g. the folder the
-      # cloud export filled, or the unpacked ZIP from the admin).
+      - ${ALBUMS_PATH:-./albums}:/albums
+      # new-album reads photos from here (an album made without the app)
       - ${ALBUM_SOURCE_PATH:-./album-source}:/photos:ro
-      # level-music reads your songs from here.
+      # level-music reads your songs from here
       - ${ALBUM_MUSIC_PATH:-./album-music}:/music-in:ro
 
 volumes:

@@ -1,76 +1,132 @@
-# The album
+# The albums
 
-The album is PartyPicz's page for **after** the event: a thank-you page for the
+An album is PartyPicz's page for **after** the event: a thank-you page for the
 hosts, every photo for everyone who came, a slideshow with music for the TV,
-loves and likes, a "Download all" ZIP, and a closing date. It's optional and
-separate from the app: two small containers, no database to set up.
+loves and likes, a "Download all" ZIP, and a closing date. Every event gets its
+own album at its own address, published from the event's **Album** tab in the
+admin. It's optional and separate from the app: two small containers, no
+database to set up.
 
 | Folder | Image | What it is |
 |---|---|---|
-| [`web/`](web) | `ghcr.io/partypicz/partypicz-album` | nginx serving the landing page and the album |
-| [`api/`](api) | `ghcr.io/partypicz/partypicz-album-api` | the reactions API and the album tools (Python and ffmpeg) |
+| [`web/`](web) | `ghcr.io/partypicz/partypicz-album` | nginx: serves every album at its own address |
+| [`api/`](api) | `ghcr.io/partypicz/partypicz-album-api` | the album server: receives the photos from the app, builds the albums, keeps the reactions; and the album tools (Python and ffmpeg) |
 
-The quick version of the setup is in the [main README](../README.md#the-album-after-the-event).
-This page covers everything.
+## Setting it up
 
-## How it fits together
+**1. A domain for the albums.** Each album's address is the event's name, a
+random tag and your domain: `https://jane-harry-7k3q.example.com`. Point every
+name under the domain at the album web server once, and every album you
+publish afterwards works straight away:
+
+- **Cloudflare Tunnel:** add a public hostname with `*` as the subdomain,
+  your domain, and `http://localhost:8080` (your `ALBUM_PORT`) as the service.
+  Hostnames you've added by name (the app's own, others) keep working: an exact
+  name wins over `*`.
+- **Your own reverse proxy:** a wildcard DNS record (`*.example.com`) and a
+  wildcard certificate, proxying every name to `ALBUM_PORT` with its `Host`
+  header unchanged.
+
+Keep album addresses one level under the domain (`name-tag.example.com`, as
+PartyPicz makes them): a wildcard certificate, Cloudflare's included, covers
+one level only.
+
+**2. Settings,** in the same `.env` as the app:
+
+```ini
+ALBUM_DOMAIN=example.com                 # the albums are https://<album>.example.com
+ALBUM_ADMIN_TOKEN=<openssl rand -hex 32> # shared by the app and the album server
+```
+
+**3. Start** with `docker compose --profile album up -d`. On the first start the
+album server makes a sample, `https://jane-harry-sample.<your domain>`, to see
+how an album looks (`ALBUM_SAMPLE=false` to skip it; delete it with
+`docker compose run --rm album-api delete-album jane-harry-sample`).
+
+## Publishing an album
+
+In the admin, open the event and its **Album** tab.
+
+1. **Check the words**, filled in from the event: the title, a line above it
+   ("Just married", optional), the date line, the thank-you message, and the
+   day the album closes (30 days on by default).
+2. **End event and publish album.** It closes uploads and ends the event, as
+   *End the event now* does, then sends the event's visible photos to the album
+   server, which builds the album: thumbnails, screen copies, full-size copies
+   under neutral names (no guest names), and the "Download all" ZIP. The tab
+   shows the progress, then the album's address with **Copy**, **Open** and a
+   QR code to download. Once the event has ended, the button just says
+   **Publish album**.
+3. **Share the address** with that event's guests: a message, an email, the QR
+   code on a card.
+
+The cover and the polaroids on the landing page are the hosts' favourites
+(star them in the Photos tab), else photos spread through the event. The colour
+is the event's accent colour.
+
+**Rebuild album** after photos are added (an import, a late guest with uploads
+reopened), hidden or deleted, or after changing the words. Only new photos are
+sent, so a rebuild takes seconds. The address stays the same, and every love
+and like stays on its photo.
+
+**Delete album** removes it from the album server with its loves and likes:
+its address shows "No album here" from then on. Deleting the event deletes its
+album too. Publishing again gives a new address.
+
+### Every address is unique
+
+The random tag at the end of each album's address means:
+
+- guests of one event can't guess another event's album from its names;
+- a new album never gets an old one's address, so a link from an earlier
+  party never opens a later party's album;
+- an address that isn't an album, or no longer is, shows "No album here".
+
+The addresses are unlisted, not secret: anyone with the link can open the album,
+as with a shared photo album link. For a real lock, put an access rule in front
+of one album's address at your proxy (Cloudflare Access, for example: a code by
+email or a password).
+
+### Closing
+
+At the end of the closing day (the server's time zone, `TZ`) the album closes
+by itself, checked every minute: the photos, the ZIP and the reactions stop
+being served, and the landing page shows only its thank-you message. Nothing is
+deleted. To reopen it, move the closing date in the Album tab and rebuild.
+
+## Where everything is
 
 ```
-album-site/        your site            -> /usr/share/nginx/html/site      (album)
-  site.json          words, pictures, closing date                         /site (album-api)
-  img/               cover and gallery pictures
-  music/             01.mp3 ... and tracks.json (made by level-music)
-album-photos/      the built album      -> /usr/share/nginx/html/album/photos (album)
-  photos.json        the photo list                                        /album (album-api)
-  thumb/ large/ orig/
-  <name>.zip
-album-source/      the event's photos   -> /photos (album-api, read-only)
-album-music/       your songs           -> /music-in (album-api, read-only)
+albums/                      ALBUMS_PATH: back this one up
+  _music/                    the default songs, for every album without its own
+  jane-harry-7k3q/           one album
+    album.json               its record: the event it belongs to, the photo order
+    source/                  the full-size photos as received (kept for rebuilds)
+    cache/                   thumbnails and screen copies, made once per photo
+    closed                   there once the album has closed
+    public/                  what its address serves
+      index.html  album/index.html
+      site/site.json         its words, colour and closing date
+      site/img/              the cover and polaroids
+      album/photos/          thumb/ large/ orig/ photos.json Jane-Harry.zip
 ```
 
-| Address | Page |
-|---|---|
-| `/` | Landing page: title, cover, message, buttons, polaroids, countdown |
-| `/?tv` | The same, with **Start the slideshow** selected for a TV remote |
-| `/album/` | The album: grid, viewer, reactions, Save, Download all |
-| `/album/#slideshow` | Starts the slideshow straight away, full screen, with music |
-| `/api/...` | The reactions API (proxied to `album-api`) |
+Loves and likes are in the `album-reactions` volume, kept per album and per
+photo.
 
-On the first start, an empty `album-site/` or `album-photos/` is filled with the
-samples: five pictures, four songs and a demo album, so the site works right
-away and you have real files to edit. Once you've built your own album, the
-samples are gone from `album-photos/`; delete the sample pictures from
-`album-site/img/` when you no longer need them.
+### Words the Album tab doesn't have
 
-## site.json
-
-Every field is optional. Restart the album container after a change
-(`docker compose --profile album restart album`): the page itself reads
-`site.json` on every visit, but the link previews and the closing date are set
-at start.
+`site.json` takes a few more fields, kept when the app rebuilds the album. Edit
+`albums/<album>/public/site/site.json`; they show on the next visit (in link
+previews after the next rebuild):
 
 | Field | Example | What it does |
 |---|---|---|
-| `title` | `"Jane & Harry"` | Big title, browser tab, link previews |
 | `subtitle` | `"แซม & อเล็กซ์"` | A second line under the title (another language or script) |
-| `eyebrow` | `"Just married"` | Small line above the title |
-| `date` | `"14 June 2027"` | Shown under the title, as written |
-| `message` | `"Thank you all for coming"` | The thank-you message; also the link preview's text and the album's footer |
-| `message2` | `"Merci d'être venus"` | A second line, smaller, in italics |
-| `thanks` | `"Thank you!"` | The album page's footer, if it should differ from `message` |
-| `cover` | `{"image": "img/cover.jpg", "caption": "Here's to us"}` | The big picture at the top, with its caption |
-| `gallery` | `[{"image": "img/a.jpg", "caption": "Party time"}]` | Polaroids under the buttons, as many as you like |
-| `shareImage` | `"img/og.jpg"` | Picture for link previews (default: the cover). About 1200×630 works everywhere |
-| `closesAt` | `"2027-07-31T23:59:59+01:00"` | When the album closes; with its offset (`+01:00`, `-05:00` or `Z`). Empty: never |
+| `message2` | `"Merci d'être venus"` | A second line under the message, smaller, in italics |
+| `thanks` | `"Thank you!"` | The album page's footer, if it should differ from the message |
 | `closedMessage` | `"This album has now closed."` | Shown once it has closed |
-| `accent` | `"#e86aa6"` | The main colour (buttons, title) |
-| `locale` | `"fr-FR"` | Language for the closing date in the countdown (default: the visitor's) |
-| `labels` | `{"seeAll": "Voir les photos"}` | Your own words for the buttons and labels, see below |
-
-Image paths are relative to `album-site/`. Pictures look best at about 1600 px
-on the long side.
-
-### Your own words for the buttons
+| `labels` | `{"seeAll": "Voir les photos"}` | Your own words for the buttons, see below |
 
 The pages are in English. Any label can be replaced in `labels`, for another
 language or just other words:
@@ -93,57 +149,26 @@ language or just other words:
 | `save` | Save |
 | `pressForMusic` | Tap or press OK for music |
 
-## Building the album
-
-```bash
-docker compose run --rm album-api build-album
-```
-
-reads every photo in `album-source/` (JPEG, PNG, WebP, HEIC; sub-folders
-after the photos beside them), in file-name order, and writes `album-photos/`
-from scratch. A file it can't read is skipped and named at the end.
-
-- `thumb/` 600 px and `large/` 1600 px copies, without any metadata;
-- `orig/` full-size copies, renamed `<ALBUM_NAME>-0001.jpg` and so on, so no
-  guest names show (JPEGs are copied as they are; others become JPEGs);
-- `<ALBUM_NAME>.zip` with every full-size photo (`ALBUM_ZIP=false` to skip it);
-- `photos.json`, the list the pages read.
-
-Where to get the photos from:
-
-- **The cloud export.** If the app sends albums to a Nextcloud on the same
-  machine, point `ALBUM_SOURCE_PATH` at the event's folder in Nextcloud's data
-  directory (e.g. `/srv/nextcloud/data/<user>/files/PartyPicz/2027-06-14 Jane & Harry`).
-  The export names files in upload order, so the album keeps that order.
-- **The admin's ZIP.** Download the album from the event's page in the admin
-  and unpack it into `album-source/`.
-
-Loves and likes are kept by photo number. Rebuilding with the same photos keeps
-them; adding or removing photos in the middle moves them to other photos, so
-clear them then:
-
-```bash
-docker compose run --rm album-api reset-reactions
-```
-
 ## Music
 
+Four sample songs play with every album's slideshow. To use yours, put them in
+`album-music/` (MP3, M4A, AAC, OGG, Opus, WAV, FLAC) and run:
+
 ```bash
-docker compose run --rm album-api level-music
+docker compose run --rm album-api level-music              # for every album
+docker compose run --rm album-api level-music <album>      # for one album only
 ```
 
-takes every song in `album-music/` (MP3, M4A, AAC, OGG, Opus, WAV, FLAC), in
-file-name order, and writes `album-site/music/01.mp3`, `02.mp3`... all at the
-same loudness (EBU R128, −14 LUFS, 128 kbit/s), plus `tracks.json`, the
-playlist:
+Every song comes out at the same loudness (EBU R128, −14 LUFS, 128 kbit/s) as
+`01.mp3`, `02.mp3`..., with `tracks.json`, the playlist:
 
 ```json
 [{ "file": "01.mp3", "title": "City Sunshine" }]
 ```
 
 Titles come from the file names (a leading `01 - ` is dropped); edit
-`tracks.json` to change them. No `tracks.json` or an empty list: the slideshow
-plays without music and hides the music buttons.
+`tracks.json` to change them. An empty list: the slideshow plays without music
+and hides the music buttons.
 
 The music plays only with the slideshow. Visitors can skip a song (button or
 `n`) and mute it (remembered on their device). Browsers that block sound until
@@ -163,53 +188,46 @@ buttons, Back leaves. On Android TV, a kiosk browser with "start URL" and
 "keep screen on" makes it a one-button setup: [TV setup](../docs/tv.md) shows
 how we did it with FreeKiosk, set up from a computer over `adb`.
 
-## Closing
+## The album tools
 
-With `closesAt` set, the landing page counts down, and at that time the
-`album` container switches itself to its closed configuration (checked every
-minute): `/album/` sends visitors home, `/api/` answers 410, and the landing
-page shows `closedMessage` instead of the buttons. Files are not deleted.
-To reopen, move or empty `closesAt` and restart the container.
+For an album made without the app (photos from elsewhere), or to look after any
+album: `docker compose run --rm album-api <command>`.
+
+| Command | What it does |
+|---|---|
+| `list` | Every album, its address, photo count, open or closed |
+| `new-album "Jane & Harry"` | A new album from the photos in `album-source/` (`ALBUM_SOURCE_PATH`; sub-folders after the photos beside them), with a new address. Edit its `site.json`, then `build-album` |
+| `build-album <album>` | Rebuilds an album: one made with `new-album` reads `album-source/` again (photos added or removed); one the app published keeps its photos |
+| `level-music [<album>]` | See [Music](#music) |
+| `reset-reactions <album>` | Deletes every love and like of one album |
+| `delete-album <album>` | Deletes one album: its address shows "No album here" |
+
+`new-album` reads JPEG, PNG, WebP and HEIC. Photos sent through PartyPicz carry
+no location or device details (they are removed at upload); photos from
+elsewhere keep theirs in the full-size copy and the ZIP.
 
 ## Behind a reverse proxy or tunnel
 
-The album listens on port 80 inside the container (`ALBUM_PORT`, 8080, on the
-host). Point your proxy or Cloudflare Tunnel at it. Each visitor may send
-`ALBUM_RATE_PER_MIN` reactions a minute: the API tells visitors apart by
-`CF-Connecting-IP` (Cloudflare), then `X-Real-IP`. Behind another proxy that
-hides visitors' addresses, all visitors share one allowance; raise
-`ALBUM_RATE_PER_MIN` if that matters.
+The web server listens on port 80 inside the container (`ALBUM_PORT`, 8080, on
+the host) and finds the album from the first part of the address, so the proxy
+must pass the `Host` header through. Each visitor may send `ALBUM_RATE_PER_MIN`
+reactions a minute: the album server tells visitors apart by `CF-Connecting-IP`
+(Cloudflare), then `X-Real-IP`. Behind another proxy that hides visitors'
+addresses, all visitors share one allowance; raise `ALBUM_RATE_PER_MIN` if that
+matters.
 
-`ALBUM_API` (default `album-api:8000`) is where the site finds the API, for a
-setup without Compose.
-
-## Without Compose
-
-```bash
-mkdir -p album-site album-photos          # yours, not root's
-docker network create album
-docker run -d --name album-api --network album --restart unless-stopped \
-  -v album-reactions:/data -v "$PWD/album-photos:/album" -v "$PWD/album-site:/site" \
-  ghcr.io/partypicz/partypicz-album-api:latest
-docker run -d --name album --network album --restart unless-stopped -p 8080:80 \
-  -e ALBUM_API=album-api:8000 -e PUBLIC_URL=https://photos.example.com \
-  -e PUID="$(id -u)" -e PGID="$(id -g)" \
-  -v "$PWD/album-site:/usr/share/nginx/html/site" \
-  -v "$PWD/album-photos:/usr/share/nginx/html/album/photos" \
-  ghcr.io/partypicz/partypicz-album:latest
-
-# build the album from a folder of photos
-docker run --rm -e ALBUM_NAME="Jane & Harry" -e PUID="$(id -u)" -e PGID="$(id -g)" \
-  -v "/path/to/photos:/photos:ro" -v "$PWD/album-photos:/album" \
-  ghcr.io/partypicz/partypicz-album-api:latest build-album
-```
+The album server's admin API (what the app uses to publish) is never served by
+the web server, and refuses any call without `ALBUM_ADMIN_TOKEN`. Don't publish
+its port.
 
 ## Changing the pages
 
 The pages are plain HTML, CSS and JavaScript, with no build step:
 [`web/html/index.html`](web/html/index.html) (landing page) and
 [`web/html/album/index.html`](web/html/album/index.html) (album, viewer,
-slideshow, reactions). Build your own image with
-`docker compose --profile album build album`. The sample pictures are drawn by
+slideshow, reactions). The album server fills them in for each album, and
+refreshes every album's pages when it starts, so a new version reaches the
+albums already published. Build your own images with
+`docker compose --profile album build`. The sample pictures are drawn by
 [`web/sample-art.html`](web/sample-art.html): open it in a browser with
 `?s=1` to `?s=5`.

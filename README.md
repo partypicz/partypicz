@@ -76,7 +76,8 @@ your machine.
 - 🔔 Admin alerts by email or **webhook** (ntfy, Discord, Slack, signed JSON for Home Assistant): photos waiting for approval, new guestbook messages, failed sign-ins, disk almost full.
 
 **After the event: the album** (optional)
-- 💌 A landing page for the couple or the hosts: cover picture, thank-you message, polaroids, set up in one `site.json`.
+- 📮 **One button** in the event's Album tab: *End event and publish album*. Each event's album gets its own address (`jane-harry-7k3q.example.com`); **Rebuild** after late photos keeps the address and every love.
+- 💌 A landing page for the couple or the hosts: cover picture, thank-you message, polaroids, a closing date.
 - 🖼️ A fast photo album for everyone: thumbnails, full-screen viewer with pinch-zoom, save any photo, **Download all** as a ZIP.
 - ▶️ **Slideshow with music**: one button, full screen, songs levelled to the same loudness, skip and mute. A TV remote works it (`/?tv`).
 - ❤️ **Loves and likes** on each photo, no account needed; the most loved come first.
@@ -119,8 +120,8 @@ There are two apps, three images:
 | Image | What it is | Port |
 |---|---|---|
 | `ghcr.io/partypicz/partypicz` | **The app**: guests send photos, you manage events, the live wall | 3000 |
-| `ghcr.io/partypicz/partypicz-album` | **The album site** (nginx): landing page, album, slideshow | 8080 |
-| `ghcr.io/partypicz/partypicz-album-api` | **The album's API**: loves and likes, plus the album tools | internal |
+| `ghcr.io/partypicz/partypicz-album` | **The albums** (nginx): every event's album at its own address | 8080 |
+| `ghcr.io/partypicz/partypicz-album-api` | **The album server**: builds the albums the app publishes, keeps loves and likes, the album tools | internal |
 
 All three are built for `amd64` and `arm64` (a Raspberry Pi works).
 
@@ -135,8 +136,8 @@ clone this repository.
 PUBLIC_URL=https://party.example.com        # the app's address, encoded in the QR codes
 ADMIN_PASSWORD=choose-a-long-password        # the admin account's password
 TZ=Europe/London                             # your time zone
-ALBUM_PUBLIC_URL=https://photos.example.com  # the album's address (only with the album)
-ALBUM_NAME=Jane & Harry                      # names the photo files and the ZIP
+ALBUM_DOMAIN=example.com                     # albums at https://<album>.example.com (only with the albums)
+ALBUM_ADMIN_TOKEN=<openssl rand -hex 32>     # shared by the app and the album server
 ```
 
 **3. Start.**
@@ -146,15 +147,15 @@ docker compose up -d                    # the app only
 
 # or the app and the album: make its folders first, so they belong to you
 # (Docker would create missing ones owned by root)
-mkdir -p album-site album-photos album-source album-music
+mkdir -p albums album-source album-music
 docker compose --profile album up -d
 ```
 
 Set `PUID` and `PGID` in `.env` to your user (`id -u`, `id -g`): the files
 the containers write in these folders then belong to you.
 
-**4. Point your domains at them.** The app answers on port `3000`, the album on
-`8080`. Behind a reverse proxy, set `TRUST_PROXY=true`, and `HOST_BIND=127.0.0.1`
+**4. Point your domains at them.** The app answers on port `3000`, the albums
+on `8080`: every name under `ALBUM_DOMAIN` (a wildcard, `*`). Behind a reverse proxy, set `TRUST_PROXY=true`, and `HOST_BIND=127.0.0.1`
 and `ALBUM_BIND=127.0.0.1` so they are only reachable through it.
 
 **5. Sign in** at `PUBLIC_URL/admin` as `admin`. Forgot to set
@@ -185,7 +186,7 @@ app's variables; these are the ones most people change.
 | `TRUST_PROXY` | `false` | `true` behind a reverse proxy you control |
 | `DEFAULT_LOCALE` | `en` | `en`, `fr`, `it`, `es` or `de` |
 | `REQUIRE_GUEST_NAME` | `false` | `true`: guests must give a name before sending photos |
-| `DEFAULT_CAPTURE_MODE` | `camera` | `camera`, `picker` (photo library) or `both`, for new events |
+| `DEFAULT_CAPTURE_MODE` | `both` | `both` (camera or photo library), `camera` or `picker` (photo library only), for new events |
 | `MAX_UPLOAD_MB` | `25` | Largest photo accepted |
 | `STORAGE_DRIVER` | `local` | `s3` for any S3-compatible bucket (`S3_*` settings) |
 | `BACKUP_CRON` / `BACKUP_KEEP` | none / `7` | Scheduled backups and how many to keep |
@@ -212,13 +213,14 @@ Settings → Data** instead.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `ALBUM_PUBLIC_URL` | none | The album's address, for the picture in link previews |
-| `ALBUM_PORT` / `ALBUM_BIND` | `8080` / `0.0.0.0` | Published port and interface of the album site |
-| `ALBUM_NAME` | `photos` | Names the files and the ZIP: `Jane & Harry` gives `Jane-Harry-0001.jpg`, `Jane-Harry.zip` |
+| `ALBUM_DOMAIN` | none | The albums' domain: each album is `https://<album>.<ALBUM_DOMAIN>` |
+| `ALBUM_ADMIN_TOKEN` | none | Shared secret of the app and the album server (`openssl rand -hex 32`). Albums are on when this and `ALBUM_DOMAIN` are set |
+| `ALBUM_API_URL` | `http://album-api:8000` | Where the app reaches the album server |
+| `ALBUM_PORT` / `ALBUM_BIND` | `8080` / `0.0.0.0` | Published port and interface of the album web server |
 | `ALBUM_ZIP` | `true` | `false`: no "Download all" ZIP (it takes as much space as the photos) |
-| `ALBUM_SITE_PATH` | `./album-site` | Your `site.json`, `img/` and `music/` (samples on the first start) |
-| `ALBUM_PHOTOS_PATH` | `./album-photos` | The built album |
-| `ALBUM_SOURCE_PATH` | `./album-source` | The event's photos, read by `build-album` |
+| `ALBUM_SAMPLE` | `true` | `false`: no "Jane & Harry" sample album on the first start |
+| `ALBUMS_PATH` | `./albums` | Every album: photos, pages, words. Back it up |
+| `ALBUM_SOURCE_PATH` | `./album-source` | Photos for an album made with the tools (`new-album`) |
 | `ALBUM_MUSIC_PATH` | `./album-music` | Your songs, read by `level-music` |
 | `ALBUM_RATE_PER_MIN` | `120` | Loves and likes per visitor per minute |
 | `ALBUM_IMAGE` / `ALBUM_API_IMAGE` | `...:latest` | Images, to pin a version |
@@ -229,55 +231,35 @@ Settings → Data** instead.
 |---|---|---|
 | <img src="docs/assets/screenshots/album-landing.png" alt="Album landing page: names, cover picture, thank-you message, See all the photos and Start the slideshow buttons" width="220" /> | <img src="docs/assets/screenshots/album-grid.png" alt="Album grid with Download all" width="300" /> | <img src="docs/assets/screenshots/album-viewer.png" alt="Photo viewer with love, like and save buttons" width="300" /> |
 
-**1. Your words and pictures.** On the first start the album fills
-`album-site/` with samples. Edit `album-site/site.json`:
+Each event gets its own album, at its own address made from the event's name
+and a random tag: `https://jane-harry-7k3q.example.com`. Every album stays
+separate (its photos, words, music, closing date, loves and likes), and a new
+album never reuses an old one's address.
 
-```json
-{
-  "title": "Jane & Harry",
-  "eyebrow": "Just married",
-  "date": "14 June 2027",
-  "message": "Thank you all for coming and celebrating with us",
-  "cover": { "image": "img/cover.jpg", "caption": "Here's to us" },
-  "gallery": [{ "image": "img/dance.jpg", "caption": "On the dance floor" }],
-  "closesAt": "2027-07-31T23:59:59+01:00"
-}
-```
+**Once:** set `ALBUM_DOMAIN` and `ALBUM_ADMIN_TOKEN` (see above), start with
+`--profile album`, and point every name under the domain at the album server:
+a wildcard hostname (`*`) in Cloudflare Tunnel, or a wildcard DNS record and
+certificate at your proxy.
 
-Put your pictures in `album-site/img/`. Every field, and how to change the
-buttons' words or the colour, is in the [album guide](album/README.md).
+**For each event,** in the admin: open the event, then its **Album** tab.
 
-**2. The photos.** Put the event's photos in `album-source/`: point
-`ALBUM_SOURCE_PATH` at the folder the cloud export filled, or unpack the ZIP
-from the admin there. Then:
+1. Check the words, filled in from the event: title, date, thank-you message,
+   and the day the album closes (30 days on by default).
+2. Press **End event and publish album**. Uploads close, the event's visible
+   photos go to the album server, and the album is built: thumbnails, screen
+   copies, neutral file names (no guest names), "Download all".
+3. Share the address the tab shows (**Copy**, **Open**, or its QR code) with
+   that event's guests. On a TV, open the address with `/?tv`: one press of OK
+   starts the slideshow ([TV setup](docs/tv.md)).
 
-```bash
-docker compose run --rm album-api build-album
-```
+**Rebuild album** after photos are added, hidden or deleted, or the words
+change: only new photos are sent, the address stays, and every love and like
+stays on its photo. At the end of its closing day an album closes by itself and
+shows only its thank-you message. **Delete album** removes it: its address
+shows "No album here" from then on.
 
-It makes thumbnails, screen-size copies and the ZIP, under neutral names (no
-guest names). Photos sent through PartyPicz carry no location or device details
-(they are removed at upload); photos added from elsewhere keep theirs in the
-full-size copy and the ZIP.
-
-**3. The music** (optional). Four CC0 songs come as samples. To use yours, put
-them in `album-music/` and run:
-
-```bash
-docker compose run --rm album-api level-music
-```
-
-Every song comes out at the same loudness, with the playlist the slideshow plays.
-
-**4. Restart** the album to apply `site.json`: `docker compose --profile album restart album`.
-Share `ALBUM_PUBLIC_URL`. On a TV, open `ALBUM_PUBLIC_URL/?tv`: the
-**Start the slideshow** button is selected, one press of OK starts it
-([TV setup](docs/tv.md)).
-
-At `closesAt` the album closes by itself: the photos, ZIP and reactions stop
-being served and the page thanks everyone instead. Move the date and restart to
-reopen it. `docker compose run --rm album-api reset-reactions` clears every
-love and like.
+Music, the album tools (an album from a folder of photos, without the app),
+extra words and labels: the [album guide](album/README.md).
 
 ## Screenshots
 
@@ -295,7 +277,7 @@ love and like.
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, first event, the day of the event |
 | [Deployment](docs/deployment.md) | Docker, Compose, reverse proxies, HTTPS, backups, upgrades |
-| [The album](album/README.md) | `site.json`, photos, music, closing date, TVs |
+| [The albums](album/README.md) | Publishing, addresses, music, closing date, TVs, the album tools |
 | [Party run-book](docs/party-runbook.md) | Party-night checklist, network, TV, start script, Docker alternative |
 | [TV setup](docs/tv.md) | The wall or the album on an Android TV: FreeKiosk, set up over `adb` |
 | [Configuration](docs/configuration.md) | Every environment variable of the app |

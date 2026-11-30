@@ -88,7 +88,7 @@ export const config = {
   maxVideoSeconds: int("MAX_VIDEO_SECONDS", 60, 1),
   /** true = every guest must give a name before sending: no "stay anonymous" button, and the server refuses uploads without one. */
   requireGuestName: parseRequireGuestName(process.env.REQUIRE_GUEST_NAME),
-  defaultCaptureMode: oneOf("DEFAULT_CAPTURE_MODE", CAPTURE_MODES, "camera"),
+  defaultCaptureMode: oneOf("DEFAULT_CAPTURE_MODE", CAPTURE_MODES, "both"),
 
   /**
    * SMTP from the environment. When SMTP_HOST is set, these win over anything
@@ -114,6 +114,17 @@ export const config = {
    * win over the admin form, which then shows them read-only.
    */
   cloud: cloudFromEnv(),
+
+  /**
+   * The album server (album/ in the repository): each event's album at
+   * https://<album>.<domain>, published from its Album tab. On when ALBUM_DOMAIN
+   * and ALBUM_ADMIN_TOKEN are both set.
+   */
+  album: {
+    apiUrl: (process.env.ALBUM_API_URL?.trim() || "http://album-api:8000").replace(/\/+$/, ""),
+    token: process.env.ALBUM_ADMIN_TOKEN || "",
+    domain: (process.env.ALBUM_DOMAIN?.trim() || "").replace(/^\.+|\.+$/g, "").toLowerCase(),
+  },
 
   /** Lets a relay without TLS receive the SMTP login (same machine or trusted network only). */
   smtpAllowPlain: bool("SMTP_ALLOW_PLAIN", false),

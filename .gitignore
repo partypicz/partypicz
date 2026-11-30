@@ -24,3 +24,7 @@ test-results/
 
 # Docs website
 /codes secours
+
+# Python
+__pycache__/
+*.pyc

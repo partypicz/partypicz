@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deleteWebAlbum } from "@/lib/webAlbum";
 import { deleteEvent, qrVersion, toAdminEvent, updateEvent } from "@/lib/events";
 import { apiError, readJson, requireEventAdmin } from "@/lib/http";
 import { parseEventInput } from "@/lib/validation";
@@ -24,6 +25,8 @@ export async function DELETE(request: Request, { params }: Context) {
   const { admin, event, denied } = await requireEventAdmin(request, (await params).id);
   if (denied) return denied;
   if (admin.role !== "owner") return apiError("forbidden");
+  // Its album goes too (best effort: an album server that is down keeps it, to delete with its tools).
+  await deleteWebAlbum(event.id).catch((error) => console.error("[album]", (error as Error).message));
   await deleteEvent(event.id);
   return NextResponse.json({ ok: true });
 }

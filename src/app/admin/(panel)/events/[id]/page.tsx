@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { SharePanel } from "@/components/admin/SharePanel";
 import { StatsPanel } from "@/components/admin/StatsPanel";
 import { GuestbookPanel } from "@/components/admin/GuestbookPanel";
+import { WebAlbumPanel } from "@/components/admin/WebAlbumPanel";
 import { countMessages } from "@/lib/messages";
 import { purgeDate } from "@/lib/retention";
 import { countFavorites } from "@/lib/photos";
@@ -23,7 +24,7 @@ import { getStats } from "@/lib/stats";
 import { eventUrl } from "@/lib/urls";
 import { requireEventAdminPage } from "@/lib/auth/guard";
 
-const TABS = ["photos", "guestbook", "stats", "share", "settings"] as const;
+const TABS = ["photos", "guestbook", "stats", "share", "album", "settings"] as const;
 type Tab = (typeof TABS)[number];
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> };
@@ -83,6 +84,7 @@ export default async function EventPage({ params, searchParams }: Props) {
       {tab === "guestbook" && <GuestbookPanel eventId={event.id} locale={await getLocale()} />}
       {tab === "stats" && <StatsPanel stats={stats} locale={await getLocale()} challenges={event.challenges} spots={listSpots(event.id)} />}
       {tab === "share" && <SharePanel event={event} url={url} locale={await getLocale()} purgeAt={purgeDate(event)} favoriteCount={countFavorites(event.id)} spots={listSpots(event.id)} owner={admin.role === "owner"} />}
+      {tab === "album" && <WebAlbumPanel eventId={event.id} eventName={event.name} locale={await getLocale()} />}
       {tab === "settings" && (
         <div className="grid gap-x-10 md:grid-cols-[11rem_minmax(0,1fr)]">
           <SettingsOutline

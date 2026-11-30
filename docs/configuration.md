@@ -151,7 +151,7 @@ provider.
 | `MAX_IMAGE_MEGAPIXELS` | `80` | Images above this are refused before decoding, which protects memory from "decompression bombs". |
 | `MAX_VIDEO_MB` | `200` | Largest accepted video, for events that take videos. Videos are kept as filmed, never re-encoded: a phone films about 2 MB a second in 1080p, 6 in 4K. Raise your reverse proxy's body limit above this too. |
 | `MAX_VIDEO_SECONDS` | `60` | Longest accepted video. Checked on the phone before sending, and again by the server. |
-| `DEFAULT_CAPTURE_MODE` | `camera` | Capture mode preselected for new events: `camera`, `picker` or `both`. |
+| `DEFAULT_CAPTURE_MODE` | `both` | Capture mode preselected for new events: `both` (camera or photo library), `camera` or `picker`. |
 | `REQUIRE_GUEST_NAME` | `false` | `true`: every guest must enter a name before sending. The name prompt has no "Stay anonymous" button (even for events with the prompt turned off) and the server refuses uploads from a guest without a name. |
 
 ### Guestbook voice notes over plain HTTP

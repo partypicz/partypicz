@@ -1,44 +1,19 @@
 #!/bin/sh
-# PartyPicz album API and tools.
-#   serve             the reactions API (default)
-#   build-album       build the album from /photos into /album
-#   level-music       level the songs in /music-in into /site/music, with the playlist
-#   reset-reactions   delete every reaction (loves and likes)
+# PartyPicz album server and tools.
+#   serve                              the album server (default)
+#   list                               every album, its address and photo count
+#   new-album "Jane & Harry" [FOLDER]  a new album from a folder of photos (default /photos)
+#   build-album SLUG [FOLDER]          rebuild an album
+#   level-music [SLUG]                 level the songs in /music-in
+#   reset-reactions SLUG               delete every love and like of one album
+#   delete-album SLUG                  delete one album
 #
-# PUID/PGID: owner of the files the tools write, so you can edit and delete them
-# on the host (default: root).
+# PUID/PGID: owner of the files written, so you can manage them on the host.
 set -eu
 cmd="${1:-serve}"
 [ $# -gt 0 ] && shift
-
-give() { # hand a folder the tools wrote to PUID:PGID
-  [ -n "${PUID:-}" ] && chown -R "${PUID}:${PGID:-$PUID}" "$1" 2>/dev/null || true
-}
-
 case "$cmd" in
-  serve)           exec python3 -u /app/reactions.py ;;
-  build-album)
-    out="${2:-/album}"
-    python3 -u /app/build_album.py "${1:-/photos}" "$out"
-    give "$out" ;;
-  level-music)
-    out="${2:-/site/music}"
-    python3 -u /app/level_music.py "${1:-/music-in}" "$out"
-    give "$out" ;;
-  reset-reactions)
-    exec python3 - <<'PY'
-import os, sqlite3
-db = os.environ.get("DB", "/data/reactions.db")
-if not os.path.exists(db):
-    print("no reactions yet")
-else:
-    conn = sqlite3.connect(db)
-    with conn:
-        n = conn.execute("DELETE FROM reactions").rowcount
-    conn.execute("VACUUM")
-    print(f"deleted {n} reactions")
-PY
-    ;;
-  help|-h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) echo "unknown command: $cmd (try help)" >&2; exit 2 ;;
+  serve) exec python3 -u /app/server.py ;;
+  help|-h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) exec python3 -u /app/cli.py "$cmd" "$@" ;;
 esac
