@@ -267,7 +267,7 @@ extra words and labels: the [album guide](album/README.md).
 |---|---|---|
 | <img src="docs/assets/screenshots/guest.png" alt="Guest page: the camera in the event color, an exposure counter, the guest's own prints" width="260" /> | <img src="docs/assets/screenshots/guest-dark.png" alt="Guest page in the dark theme" width="260" /> | <img src="docs/assets/screenshots/moderation.png" alt="Moderation contact sheet with three photos selected" width="260" /> |
 
-| QR code designer | Live wall |
+| QR & sharing | Live wall |
 |---|---|
 | <img src="docs/assets/screenshots/share.png" alt="QR & sharing tab: the TV link, the guest link, ending the event, gallery links" width="400" /> | <img src="docs/assets/screenshots/wall.png" alt="The live wall as a full-screen slideshow, each photo credited to its photographer" width="400" /> |
 
