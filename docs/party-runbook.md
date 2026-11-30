@@ -69,9 +69,9 @@ pass `--keep-url`). The full list is in [Configuration](configuration.md).
 
 ### 4. The TV
 
-1. Install a browser on the TV that can be set to open one page at start: **Fully Kiosk Browser** (Android/Google TV, best) or **TV Bro**.
+1. Install a browser on the TV that can be set to open one page at start. We used **FreeKiosk** (open source) on a Google TV and set it up from the laptop over `adb`: see [TV setup](tv.md). Fully Kiosk Browser works too but shows a licence banner unless you buy it.
 2. Set the **start URL** to the TV link: the short link (`/tv/<code>`) or the long one (`/wall/<key>`), from the event page, **TV wall** button. The address in it is the laptop's address **on the party network**.
-3. Keep the screen on with the **TV's own settings** (screensaver off, sleep timer off, "stay awake" in developer options if the TV has it). The browser's wake lock is not available over plain HTTP, so do not rely on it. Fully Kiosk has a "Keep screen on" option: turn it on too.
+3. Keep the screen on with the **TV's own settings** (screensaver off, sleep timer off, "stay awake" in developer options if the TV has it). The browser's wake lock is not available over plain HTTP, so do not rely on it. Turn on the kiosk browser's "Keep screen on" too.
 4. The wall makes no sound, so the music app keeps playing. Check it for 30 minutes before the day.
 
 ### 5. Test run on the party network

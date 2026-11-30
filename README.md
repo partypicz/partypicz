@@ -271,7 +271,8 @@ Every song comes out at the same loudness, with the playlist the slideshow plays
 
 **4. Restart** the album to apply `site.json`: `docker compose --profile album restart album`.
 Share `ALBUM_PUBLIC_URL`. On a TV, open `ALBUM_PUBLIC_URL/?tv`: the
-**Start the slideshow** button is selected, one press of OK starts it.
+**Start the slideshow** button is selected, one press of OK starts it
+([TV setup](docs/tv.md)).
 
 At `closesAt` the album closes by itself: the photos, ZIP and reactions stop
 being served and the page thanks everyone instead. Move the date and restart to
@@ -296,6 +297,7 @@ love and like.
 | [Deployment](docs/deployment.md) | Docker, Compose, reverse proxies, HTTPS, backups, upgrades |
 | [The album](album/README.md) | `site.json`, photos, music, closing date, TVs |
 | [Party run-book](docs/party-runbook.md) | Party-night checklist, network, TV, start script, Docker alternative |
+| [TV setup](docs/tv.md) | The wall or the album on an Android TV: FreeKiosk, set up over `adb` |
 | [Configuration](docs/configuration.md) | Every environment variable of the app |
 | [Admin guide](docs/admin-guide.md) | Events, moderation, sharing, live wall, stats |
 | [Customization](docs/customization.md) | Replace the capture component, theme, translations |

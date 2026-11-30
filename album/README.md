@@ -160,7 +160,8 @@ Open `https://<album>/?tv` in the TV's browser. **Start the slideshow** is
 selected: one press of OK starts it full screen with music. On the remote:
 OK or Play/Pause pauses, left and right change photo, up and down show the
 buttons, Back leaves. On Android TV, a kiosk browser with "start URL" and
-"keep screen on" (such as FreeKiosk or Fully Kiosk) makes it a one-button setup.
+"keep screen on" makes it a one-button setup: [TV setup](../docs/tv.md) shows
+how we did it with FreeKiosk, set up from a computer over `adb`.
 
 ## Closing
 
