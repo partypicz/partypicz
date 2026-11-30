@@ -112,24 +112,25 @@ export const WALL_LAYOUTS = ["single", "mosaic", "grid", "slideshow"] as const;
 export const MIN_SLIDE_SECONDS = 3;
 export const MAX_SLIDE_SECONDS = 120;
 
+/** A new event's wall: the settings tried at a real party (full-screen slideshow, no address bar, a QR card every 4 photos). */
 export const DEFAULT_WALL: WallStyle = {
-  layout: "single",
-  slideSeconds: 10,
+  layout: "slideshow",
+  slideSeconds: 5,
   showNames: true,
   showChallenges: true,
   showQr: false,
   favoritesOnly: false,
-  showMessages: false,
-  qrCard: false,
+  showMessages: true,
+  qrCard: true,
   qrCardEvery: 4,
-  qrCardText: "",
-  showAddress: true,
+  qrCardText: "Please scan to send\nParty Pictures!",
+  showAddress: false,
   wifiQr: false,
   wifiSsid: "",
   wifiPassword: "",
   wifiSecurity: "WPA",
   wifiHidden: false,
-  wifiQrMode: "corner",
+  wifiQrMode: "card",
 };
 
 /** Never throws: unknown or missing values fall back to the defaults. */

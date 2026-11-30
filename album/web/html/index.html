@@ -81,7 +81,8 @@
     background: linear-gradient(135deg, var(--pink-deep), var(--pink) 45%, var(--gold) 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
     margin: 6px 0 0;
-    padding: 0 6px;
+    /* room for the script capitals' swashes, which would be clipped with the gradient */
+    padding: .08em .4em .22em;
   }
   .subtitle {
     font-family: "Cormorant Garamond", "Prompt", serif; font-weight: 500;
@@ -233,6 +234,16 @@
   .fade { opacity: 0; transform: translateY(14px); animation: fadeup .8s ease forwards; }
   .d1 { animation-delay: .05s } .d2 { animation-delay: .2s } .d3 { animation-delay: .35s } .d4 { animation-delay: .5s }
   @keyframes fadeup { to { opacity: 1; transform: none; } }
+  .made-with-wrap { margin-top: 26px; text-align: center; }
+  .made-with {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 12px 6px 8px; border-radius: 999px;
+    background: rgba(255,255,255,.55); border: 1px solid rgba(194,65,127,.15);
+    font-size: 13px; color: var(--muted); text-decoration: none;
+  }
+  .made-with svg { width: 20px; height: 20px; flex: none; }
+  .made-with b { font-weight: 600; color: var(--pink-deep); }
+
   @media (prefers-reduced-motion: reduce) { .fade { opacity: 1; transform: none; animation: none; } }
 </style>
 </head>
@@ -302,6 +313,10 @@
     <span class="big">💕</span>
     <span data-t="saveHint">Tap a photo, then ⬇ to save it</span>
   </footer>
+  <div class="made-with-wrap"><span class="made-with">
+    <svg viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="ppbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f27bb2"/><stop offset="1" stop-color="#b8336f"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#ppbg)"/><g transform="translate(51 56) scale(.8)" fill="none" stroke="#fff" stroke-width="40"><rect x="72" y="150" width="368" height="270" rx="66"/><path d="M184 150 l20-40 h104 l20 40" stroke-linejoin="round"/></g><g transform="translate(51 56) scale(.8)"><circle cx="256" cy="286" r="80" fill="#ffc72c"/><path d="M256 332 C 236 316 198 292 198 262 C 198 240 214 228 230 228 C 243 228 252 236 256 246 C 260 236 269 228 282 228 C 298 228 314 240 314 262 C 314 292 276 316 256 332 Z" fill="#e0558f"/><circle cx="424" cy="80" r="20" fill="#ffc72c"/><rect x="452" y="124" width="36" height="16" rx="7" transform="rotate(35 470 132)" fill="#fff"/><circle cx="370" cy="44" r="11" fill="#fff"/></g></svg>
+    <span>Made with <b>PartyPicz</b></span>
+  </span></div>
 </main>
 
 <script>

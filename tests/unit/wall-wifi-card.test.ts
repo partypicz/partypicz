@@ -4,13 +4,13 @@ import { cardContent, DEFAULT_WALL, parseWallStyle, periodicCardEnabled, tvWallS
 const wifi = (over: Partial<WallStyle> = {}): WallStyle => ({ ...DEFAULT_WALL, layout: "slideshow", wifiQr: true, wifiSsid: "PartyWiFi", wifiPassword: "example-pass", wifiQrMode: "card", ...over });
 
 describe("wifiQrMode", () => {
-  it("defaults to the corner and validates the value", () => {
-    expect(DEFAULT_WALL.wifiQrMode).toBe("corner");
-    expect(parseWallStyle({}).wifiQrMode).toBe("corner");
+  it("defaults to the card and validates the value", () => {
+    expect(DEFAULT_WALL.wifiQrMode).toBe("card");
+    expect(parseWallStyle({}).wifiQrMode).toBe("card");
     expect(parseWallStyle({ wifiQrMode: "card" }).wifiQrMode).toBe("card");
     expect(parseWallStyle({ wifiQrMode: "corner" }).wifiQrMode).toBe("corner");
-    expect(parseWallStyle({ wifiQrMode: "middle" }).wifiQrMode).toBe("corner");
-    expect(parseWallStyle({ wifiQrMode: 3 }).wifiQrMode).toBe("corner");
+    expect(parseWallStyle({ wifiQrMode: "middle" }).wifiQrMode).toBe("card");
+    expect(parseWallStyle({ wifiQrMode: 3 }).wifiQrMode).toBe("card");
   });
 
   it("still blanks the password for the TV", () => {

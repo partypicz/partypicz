@@ -136,7 +136,7 @@ PUBLIC_URL=https://party.example.com        # the app's address, encoded in the 
 ADMIN_PASSWORD=choose-a-long-password        # the admin account's password
 TZ=Europe/London                             # your time zone
 ALBUM_PUBLIC_URL=https://photos.example.com  # the album's address (only with the album)
-ALBUM_NAME=Sam & Alex                        # names the photo files and the ZIP
+ALBUM_NAME=Jane & Harry                      # names the photo files and the ZIP
 ```
 
 **3. Start.**
@@ -214,7 +214,7 @@ Settings → Data** instead.
 |---|---|---|
 | `ALBUM_PUBLIC_URL` | none | The album's address, for the picture in link previews |
 | `ALBUM_PORT` / `ALBUM_BIND` | `8080` / `0.0.0.0` | Published port and interface of the album site |
-| `ALBUM_NAME` | `photos` | Names the files and the ZIP: `Sam & Alex` gives `Sam-Alex-0001.jpg`, `Sam-Alex.zip` |
+| `ALBUM_NAME` | `photos` | Names the files and the ZIP: `Jane & Harry` gives `Jane-Harry-0001.jpg`, `Jane-Harry.zip` |
 | `ALBUM_ZIP` | `true` | `false`: no "Download all" ZIP (it takes as much space as the photos) |
 | `ALBUM_SITE_PATH` | `./album-site` | Your `site.json`, `img/` and `music/` (samples on the first start) |
 | `ALBUM_PHOTOS_PATH` | `./album-photos` | The built album |
@@ -234,7 +234,7 @@ Settings → Data** instead.
 
 ```json
 {
-  "title": "Sam & Alex",
+  "title": "Jane & Harry",
   "eyebrow": "Just married",
   "date": "14 June 2027",
   "message": "Thank you all for coming and celebrating with us",

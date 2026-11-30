@@ -16,24 +16,28 @@ describe("wall style", () => {
     expect(parseWallStyle({ slideSeconds: 7.6 }).slideSeconds).toBe(8);
   });
 
-  it("defaults to 10 seconds and accepts the slideshow layout", () => {
-    expect(DEFAULT_WALL.slideSeconds).toBe(10);
-    expect(parseWallStyle({}).slideSeconds).toBe(10);
+  it("defaults to 5 seconds and accepts the slideshow layout", () => {
+    expect(DEFAULT_WALL.slideSeconds).toBe(5);
+    expect(parseWallStyle({}).slideSeconds).toBe(5);
     expect(parseWallStyle({ layout: "slideshow" }).layout).toBe("slideshow");
     expect(readWallStyle('{"layout":"slideshow","slideSeconds":15}')).toMatchObject({ layout: "slideshow", slideSeconds: 15 });
-    expect(parseWallStyle({ layout: "slideshows" }).layout).toBe("single");
+    expect(parseWallStyle({ layout: "slideshows" }).layout).toBe("slideshow");
+    expect(DEFAULT_WALL.layout).toBe("slideshow");
   });
 
-  it("has the periodic QR card off by default, every 4 photos, with no custom text", () => {
-    expect(DEFAULT_WALL).toMatchObject({ qrCard: false, qrCardEvery: 4, qrCardText: "", showQr: false });
-    expect(parseWallStyle({})).toMatchObject({ qrCard: false, qrCardEvery: 4, qrCardText: "" });
+  it("has the periodic QR card on by default, every 4 photos, with the party text", () => {
+    const text = "Please scan to send\nParty Pictures!";
+    expect(DEFAULT_WALL).toMatchObject({ qrCard: true, qrCardEvery: 4, qrCardText: text, showQr: false, showMessages: true });
+    expect(parseWallStyle({})).toMatchObject({ qrCard: true, qrCardEvery: 4, qrCardText: text });
+    expect(parseWallStyle({ qrCard: false, qrCardText: "" })).toMatchObject({ qrCard: false, qrCardText: "" });
   });
 
-  it("shows the guest address by default and lets the hosts hide it", () => {
-    expect(DEFAULT_WALL.showAddress).toBe(true);
-    expect(parseWallStyle({}).showAddress).toBe(true);
+  it("hides the guest address by default and lets the hosts show it", () => {
+    expect(DEFAULT_WALL.showAddress).toBe(false);
+    expect(parseWallStyle({}).showAddress).toBe(false);
+    expect(parseWallStyle({ showAddress: true }).showAddress).toBe(true);
     expect(parseWallStyle({ showAddress: false }).showAddress).toBe(false);
-    expect(parseWallStyle({ showAddress: "no" }).showAddress).toBe(true);
+    expect(parseWallStyle({ showAddress: "no" }).showAddress).toBe(false);
     expect(readWallStyle('{"showAddress":false}').showAddress).toBe(false);
   });
 
@@ -50,16 +54,17 @@ describe("wall style", () => {
     expect(parseWallStyle({ qrCardEvery: 2.6 }).qrCardEvery).toBe(3);
     expect(parseWallStyle({ qrCardEvery: "3" }).qrCardEvery).toBe(4);
     expect(parseWallStyle({ qrCardEvery: Number.NaN }).qrCardEvery).toBe(4);
-    expect(parseWallStyle({ qrCard: "yes" }).qrCard).toBe(false);
+    expect(parseWallStyle({ qrCard: "yes" }).qrCard).toBe(true);
+    expect(parseWallStyle({ qrCard: "no" }).qrCard).toBe(true);
     expect(parseWallStyle({ qrCardText: "  Scan me!  " }).qrCardText).toBe("Scan me!");
     expect(parseWallStyle({ qrCardText: "x".repeat(300) }).qrCardText).toHaveLength(120);
-    expect(parseWallStyle({ qrCardText: 42 }).qrCardText).toBe("");
+    expect(parseWallStyle({ qrCardText: 42 }).qrCardText).toBe(DEFAULT_WALL.qrCardText);
     expect(parseWallStyle({ qrCardText: "<b>hi</b>" }).qrCardText).toBe("<b>hi</b>");
   });
 
   it("leaves showQr alone", () => {
     expect(parseWallStyle({ showQr: true, qrCard: true })).toMatchObject({ showQr: true, qrCard: true });
-    expect(parseWallStyle({ showQr: true }).qrCard).toBe(false);
+    expect(parseWallStyle({ showQr: true, qrCard: false }).qrCard).toBe(false);
   });
 
   it("shows the card on the photo after every group of N photos", () => {

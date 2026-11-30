@@ -16,8 +16,8 @@ Output, in OUT:
   <prefix>.zip              every full-size photo, for "Download all"
 
 Env:
-  ALBUM_NAME   names the files and the ZIP ("Sam & Alex" -> Sam-Alex-0001.jpg,
-               Sam-Alex.zip). Default "photos".
+  ALBUM_NAME   names the files and the ZIP ("Jane & Harry" -> Jane-Harry-0001.jpg,
+               Jane-Harry.zip). Default "photos".
   ALBUM_ZIP    false: no ZIP (saves disk space). Default true.
 
 Every run rebuilds the album from scratch. Reactions are kept by photo number,

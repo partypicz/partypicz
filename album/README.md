@@ -51,7 +51,7 @@ at start.
 
 | Field | Example | What it does |
 |---|---|---|
-| `title` | `"Sam & Alex"` | Big title, browser tab, link previews |
+| `title` | `"Jane & Harry"` | Big title, browser tab, link previews |
 | `subtitle` | `"แซม & อเล็กซ์"` | A second line under the title (another language or script) |
 | `eyebrow` | `"Just married"` | Small line above the title |
 | `date` | `"14 June 2027"` | Shown under the title, as written |
@@ -113,7 +113,7 @@ Where to get the photos from:
 
 - **The cloud export.** If the app sends albums to a Nextcloud on the same
   machine, point `ALBUM_SOURCE_PATH` at the event's folder in Nextcloud's data
-  directory (e.g. `/srv/nextcloud/data/<user>/files/PartyPicz/2027-06-14 Sam & Alex`).
+  directory (e.g. `/srv/nextcloud/data/<user>/files/PartyPicz/2027-06-14 Jane & Harry`).
   The export names files in upload order, so the album keeps that order.
 - **The admin's ZIP.** Download the album from the event's page in the admin
   and unpack it into `album-source/`.
@@ -199,7 +199,7 @@ docker run -d --name album --network album --restart unless-stopped -p 8080:80 \
   ghcr.io/partypicz/partypicz-album:latest
 
 # build the album from a folder of photos
-docker run --rm -e ALBUM_NAME="Sam & Alex" -e PUID="$(id -u)" -e PGID="$(id -g)" \
+docker run --rm -e ALBUM_NAME="Jane & Harry" -e PUID="$(id -u)" -e PGID="$(id -g)" \
   -v "/path/to/photos:/photos:ro" -v "$PWD/album-photos:/album" \
   ghcr.io/partypicz/partypicz-album-api:latest build-album
 ```

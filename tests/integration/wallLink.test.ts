@@ -103,7 +103,7 @@ describe("read-only wall API", () => {
     const eventRoute = await import("@/app/api/wall/[key]/route");
     const info = (await (await eventRoute.GET(get(`/api/wall/${key}`), ctx(key))).json()) as { event: Record<string, unknown> };
     expect(info.event.name).toBe("Party A");
-    expect(info.event.wallStyle).toMatchObject({ layout: "single", showMessages: true });
+    expect(info.event.wallStyle).toMatchObject({ layout: "slideshow", showMessages: true });
     // No admin data in the answer: no keys, hashes or ids.
     expect(Object.keys(info.event).sort()).toEqual(["name", "qrVersion", "wallStyle"]);
   });

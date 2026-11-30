@@ -38,12 +38,24 @@ by achedon12 (MIT). This first release is everything Guestroll 0.6.2 does, plus:
   party run-book.
 - The admin's photo list picks up new, deleted and hidden photos by itself.
 
+### Changed
+
+- **A new event's live wall** starts with the settings used at a real party:
+  the full-screen slideshow, 5 seconds a photo, guestbook messages shown, the
+  guest address hidden from the top, and a QR card every 4 photos saying
+  "Please scan to send / Party Pictures!". Guestroll started with single photos
+  in a white frame, 10 seconds, and the address always on screen. Every
+  setting can still be changed per event.
+
 ### Upgrading
 
 - Moving from Guestroll: point PartyPicz at the same data folder. Its
   `guestroll.db` is taken over as `partypicz.db` at the first start, and
   Guestroll backups restore. Rename `GUESTROLL_IMAGE` to `PARTYPICZ_IMAGE`
   in `.env` if you set it.
+- An event whose wall settings were never saved, or a setting that was never
+  set, takes the new defaults above: check the wall of an event that is still
+  running.
 
 ## Guestroll history
 
