@@ -1,0 +1,26 @@
+node_modules/
+.next/
+.next-e2e/
+.next-verify/
+.party-run/
+out/
+/data/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.env
+.env.local
+.DS_Store
+/media/*.mp4
+/media/work/
+.idea
+
+# Launch video output
+brag-output*/
+
+# Playwright
+playwright-report/
+test-results/
+
+# Docs website
+/codes secours

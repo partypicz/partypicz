@@ -1,0 +1,97 @@
+import "server-only";
+import { config } from "@/lib/config";
+import { RateLimiter } from "./rateLimit";
+import { MemoryBudget } from "./request";
+
+const MINUTE = 60_000;
+
+const globalForLimiters = globalThis as unknown as {
+  partypiczLimiters?: ReturnType<typeof create>;
+};
+
+function create() {
+  return {
+    upload: new RateLimiter(config.rateLimit.uploadsPerMinute, MINUTE),
+    /**
+     * A guest id is just a cookie: a script without a cookie jar gets a fresh
+     * per-guest budget on every request. These two don't reset that way. Per
+     * address only behind a trusted proxy (otherwise every client is "direct"),
+     * and generous, since a whole party shares the venue's Wi-Fi.
+     */
+    uploadPerEvent: new RateLimiter(
+      config.rateLimit.uploadsPerMinute * 10,
+      MINUTE,
+    ),
+    uploadPerIp: new RateLimiter(config.rateLimit.uploadsPerMinute * 4, MINUTE),
+    /**
+     * Wrong passwords per address and username. A success only clears its own
+     * key: clearing the whole address let anyone with an account (or the demo's
+     * published one) reset the budget between guesses at the owner's password.
+     */
+    login: new RateLimiter(config.rateLimit.loginPerMinute, MINUTE),
+    /**
+     * Every attempt from one address, successes included: never reset. Only for a
+     * real address (behind TRUST_PROXY): without it every client is "direct", and
+     * one script would lock every admin out. No per-username ceiling either, for
+     * the same reason: anyone could lock a known account out from anywhere.
+     */
+    loginPerIp: new RateLimiter(config.rateLimit.loginPerMinute * 6, MINUTE),
+    /**
+     * Wrong passwords per address, whatever the username, everywhere (also
+     * "direct"): without it, guesses spread over many usernames had no ceiling.
+     * Deliberate trade-off, as for access codes: without TRUST_PROXY, someone
+     * flooding wrong passwords can make admins wait up to a minute.
+     */
+    loginFailures: new RateLimiter(config.rateLimit.loginPerMinute * 6, MINUTE),
+    // Second step, per account: six digits are guessable without a ceiling.
+    twoFactor: new RateLimiter(5, MINUTE),
+    // Setting it up or off from the settings, per account: its own budget, so a
+    // fumbled setup doesn't lock the next sign-in.
+    twoFactorSettings: new RateLimiter(10, MINUTE),
+    unlock: new RateLimiter(config.rateLimit.unlockPerMinute, MINUTE),
+    /**
+     * Wrong codes per event, across all clients, so rotating cookies or IPs
+     * doesn't reset it. Deliberate trade-off: someone flooding wrong codes can
+     * delay real guests by up to a minute at a time, but can never brute-force
+     * a 6+ character code (see docs/security.md).
+     */
+    unlockFailures: new RateLimiter(
+      config.rateLimit.unlockPerMinute * 3,
+      MINUTE,
+    ),
+    // Same pair for gallery-link passwords, per link.
+    shareUnlock: new RateLimiter(config.rateLimit.unlockPerMinute, MINUTE),
+    shareFailures: new RateLimiter(
+      config.rateLimit.unlockPerMinute * 3,
+      MINUTE,
+    ),
+    // Guestbook: a handful of messages per minute is plenty for one guest.
+    message: new RateLimiter(10, MINUTE),
+    messagePerEvent: new RateLimiter(60, MINUTE),
+    messagePerIp: new RateLimiter(30, MINUTE),
+    // `/tv/<code>` lookups: a short code is guessable in principle, so guessing is slowed down. Per address (all "direct" without TRUST_PROXY: a TV needs one lookup).
+    tvCode: new RateLimiter(20, MINUTE),
+    // A test email per click is plenty; this stops a stuck button from spamming.
+    mailTest: new RateLimiter(5, MINUTE),
+  };
+}
+
+export const limiters = (globalForLimiters.partypiczLimiters ??= create());
+
+const globalForLocks = globalThis as unknown as {
+  partypiczUploadLocks?: Set<string>;
+};
+
+/**
+ * One upload at a time per guest. The quota check and the insert are separated
+ * by image processing; without this, parallel requests all pass the check
+ * before any of them is counted.
+ */
+export const uploadLocks = (globalForLocks.partypiczUploadLocks ??=
+  new Set<string>());
+
+
+const globalForMemory = globalThis as unknown as { partypiczUploadMemory?: MemoryBudget };
+
+// Room for about ten full-size uploads (three copies each) being received at once.
+export const uploadMemory = (globalForMemory.partypiczUploadMemory ??= new MemoryBudget(768 * 1024 * 1024));

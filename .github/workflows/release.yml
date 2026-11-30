@@ -1,0 +1,220 @@
+name: Release
+
+# A version tag (v1.2.3), pushed from main, publishes the release: three
+# multi-arch images on GHCR, each platform built natively, then a GitHub release
+# with the changelog's notes and the install kit.
+#   ghcr.io/<owner>/<repo>             the app
+#   ghcr.io/<owner>/<repo>-album       the album site (album/web)
+#   ghcr.io/<owner>/<repo>-album-api   the album's reactions API and tools (album/api)
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Each platform builds on a runner of its own architecture: arm64 under QEMU on
+  # an x86 runner crashed ("Illegal instruction") and left npm hanging until the
+  # six-hour limit (v0.5.0). Natively it is also several times faster. Each job
+  # pushes its image by digest, untagged; `image` joins them under the tags.
+  build:
+    name: Build ${{ matrix.image.name }} ${{ matrix.arch.platform }}
+    strategy:
+      fail-fast: true
+      matrix:
+        image:
+          - { name: app, suffix: "", context: . }
+          - { name: album, suffix: "-album", context: album/web }
+          - { name: album-api, suffix: "-album-api", context: album/api }
+        arch:
+          - { platform: linux/amd64, runner: ubuntu-latest }
+          - { platform: linux/arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.arch.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PLATFORM: ${{ matrix.arch.platform }}
+      SUFFIX: ${{ matrix.image.suffix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: names
+        run: |
+          echo "csv=ghcr.io/${GITHUB_REPOSITORY,,}${SUFFIX}" >> "$GITHUB_OUTPUT"
+          echo "arch=${PLATFORM#linux/}" >> "$GITHUB_OUTPUT"
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}${{ matrix.image.suffix }}
+
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.image.context }}
+          platforms: ${{ matrix.arch.platform }}
+          build-args: VERSION=${{ steps.meta.outputs.version }}
+          labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=image,"name=${{ steps.names.outputs.csv }}",push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.image.name }}-${{ steps.names.outputs.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image.name }}-${{ steps.names.outputs.arch }}
+          provenance: true
+          sbom: true
+
+      - name: Keep the digest for the join
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.image.name }}-${{ steps.names.outputs.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  image:
+    name: Publish ${{ matrix.image.name }}
+    needs: build
+    strategy:
+      matrix:
+        image:
+          - { name: app, suffix: "" }
+          - { name: album, suffix: "-album" }
+          - { name: album-api, suffix: "-album-api" }
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    env:
+      SUFFIX: ${{ matrix.image.suffix }}
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          path: /tmp/digests
+          pattern: digest-${{ matrix.image.name }}-*
+          merge-multiple: true
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: images
+        run: |
+          {
+            echo "list<<EOF"
+            echo "ghcr.io/${GITHUB_REPOSITORY,,}${SUFFIX}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ steps.images.outputs.list }}
+          # latest follows the newest version tag (flavor latest=auto).
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+
+      # One multi-platform index per registry, from the two digests, under every tag.
+      - name: Join the platforms under the tags
+        working-directory: /tmp/digests
+        env:
+          IMAGES: ${{ steps.images.outputs.list }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while read -r image; do
+            [ -n "$image" ] || continue
+            args=()
+            while read -r tag; do
+              case "$tag" in "$image":*) args+=(-t "$tag") ;; esac
+            done <<< "$TAGS"
+            refs=()
+            for digest in *; do refs+=("$image@sha256:$digest"); done
+            docker buildx imagetools create "${args[@]}" "${refs[@]}"
+            docker buildx imagetools inspect "$image:$(echo "$TAGS" | head -1 | cut -d: -f2)"
+          done <<< "$IMAGES"
+
+  notes:
+    name: GitHub release
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The install kit is the release's downloadable asset: it is what the
+      # README's download badge counts (source archives aren't counted).
+      - name: Build the install kit
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          kit="partypicz-${TAG}-compose"
+          mkdir "$kit"
+          # the images of this release, under this repository's name
+          image="ghcr.io/${REPO,,}"
+          sed -e "s#ghcr.io/partypicz/partypicz:latest#${image}:${TAG#v}#g" \
+              -e "s#ghcr.io/partypicz/partypicz-album:latest#${image}-album:${TAG#v}#g" \
+              -e "s#ghcr.io/partypicz/partypicz-album-api:latest#${image}-album-api:${TAG#v}#g" \
+              -e "/^    build: /d" docker-compose.yml > "$kit/docker-compose.yml"
+          sed -e "s#ghcr.io/partypicz/partypicz:latest#${image}:${TAG#v}#g" \
+              -e "s#ghcr.io/partypicz/partypicz-album:latest#${image}-album:${TAG#v}#g" \
+              -e "s#ghcr.io/partypicz/partypicz-album-api:latest#${image}-album-api:${TAG#v}#g" \
+              .env.example > "$kit/.env.example"
+          cat > "$kit/INSTALL.md" <<EOF
+          # PartyPicz ${TAG}: install kit
+
+          1. Copy \`.env.example\` to \`.env\` and fill in at least \`PUBLIC_URL\` and \`ADMIN_PASSWORD\`.
+          2. Start it: \`docker compose up -d\`
+             With the photo album for after the event: \`docker compose --profile album up -d\`
+          3. Open \`PUBLIC_URL/admin\`, sign in as \`admin\`, create an event and print its QR code.
+
+          Phones only open the camera on HTTPS pages: put PartyPicz behind a reverse proxy
+          with a certificate.
+
+          Guide, every setting and the album: https://github.com/${REPO}#readme
+          EOF
+          zip -qr "$kit.zip" "$kit"
+
+      - name: Create the release with generated notes and the kit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          # The notes are CHANGELOG.md's section for this version (the step fails
+          # without one), followed by the generated list of pull requests.
+          node scripts/changelog-section.mjs "$TAG" > notes.md
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$REPO" --clobber "partypicz-${TAG}-compose.zip"
+          else
+            gh release create "$TAG" --repo "$REPO" --verify-tag --generate-notes --notes-file notes.md --title "$TAG" "partypicz-${TAG}-compose.zip"
+          fi

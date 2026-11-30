@@ -1,0 +1,20 @@
+{
+  "title": "Sam & Alex",
+  "subtitle": "",
+  "eyebrow": "Just married",
+  "date": "14 June 2027",
+  "message": "Thank you all for coming and celebrating with us",
+  "message2": "",
+  "cover": { "image": "img/sample-1.jpg", "caption": "Here's to us" },
+  "gallery": [
+    { "image": "img/sample-2.jpg", "caption": "Up, up and away" },
+    { "image": "img/sample-3.jpg", "caption": "On the dance floor" },
+    { "image": "img/sample-4.jpg", "caption": "Cake time" },
+    { "image": "img/sample-5.jpg", "caption": "Sparkler send-off" }
+  ],
+  "shareImage": "img/og.jpg",
+  "closesAt": "",
+  "closedMessage": "This album has now closed. Thank you for sharing our day!",
+  "accent": "#e86aa6",
+  "labels": {}
+}

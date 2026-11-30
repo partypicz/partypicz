@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+/*
+ * Cool neutral paper, white surfaces, graphite ink. The only saturated color is
+ * the event's own (--accent), with --accent-ink computed to stay readable on it
+ * (see EventTheme). Default accent: disposable-camera yellow.
+ */
+@theme {
+  --color-canvas: #f2f3f0;
+  --color-surface: #ffffff;
+  --color-sunken: #e8eae5;
+  --color-sunken-2: #dcdfd8;
+  --color-line: #dadcd6;
+  --color-line-2: #c2c6bd;
+  --color-ink: #1a1b1d;
+  --color-ink-soft: #45484c;
+  --color-ink-muted: #63676b;
+  --color-ink-faint: #9a9ea2;
+  --color-accent: #ffc72c;
+  --color-accent-ink: #1a1b1d;
+  /* Date stamp orange of a film print, used only for dates and the exposure counter. */
+  --color-stamp: #ff6a13;
+  --color-danger: #c8321e;
+  --color-ok: #1e7f48;
+
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-camera: 2rem;
+}
+
+/*
+ * Dark theme: same roles, new values. Follows the OS unless the visitor picked
+ * a theme, which the server writes as data-theme on <html> (no flash on load).
+ * Prints stay white: they are paper in both themes.
+ */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-canvas: #121314;
+    --color-surface: #1b1c1e;
+    --color-sunken: #25272a;
+    --color-sunken-2: #303236;
+    --color-line: #2d2f33;
+    --color-line-2: #41444a;
+    --color-ink: #eeefec;
+    --color-ink-soft: #c5c8ca;
+    --color-ink-muted: #9b9fa3;
+    --color-ink-faint: #6b6f74;
+    --color-stamp: #ff7d33;
+    --color-danger: #ff7362;
+    --color-ok: #4cc38a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --color-canvas: #121314;
+      --color-surface: #1b1c1e;
+      --color-sunken: #25272a;
+      --color-sunken-2: #303236;
+      --color-line: #2d2f33;
+      --color-line-2: #41444a;
+      --color-ink: #eeefec;
+      --color-ink-soft: #c5c8ca;
+      --color-ink-muted: #9b9fa3;
+      --color-ink-faint: #6b6f74;
+      --color-stamp: #ff7d33;
+      --color-danger: #ff7362;
+      --color-ok: #4cc38a;
+    }
+  }
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* A print: white border, square corners, the faint shadow of paper on a table. */
+.print {
+  background: #fff;
+  padding: 6px;
+  box-shadow:
+    0 1px 1px rgb(26 27 29 / 0.08),
+    0 2px 6px rgb(26 27 29 / 0.06);
+}
+
+@keyframes print-in {
+  from {
+    opacity: 0;
+    transform: translateY(-18px) rotate(-3deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shutter {
+  50% {
+    transform: scale(0.88);
+  }
+}
+
+@keyframes wall-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* The slideshow wall: the incoming photo fades in over the outgoing one. */
+@keyframes slide-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The booth's countdown: each number lands big, then settles. */
+@keyframes booth-count {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.booth-count {
+  animation: booth-count 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: white;
+  }
+}
+
+/* Release notes rendered from Markdown (UpdatesCard). */
+.release-notes h4 {
+  margin-top: 0.75rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.release-notes ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.release-notes code {
+  border-radius: 0.25rem;
+  background: var(--color-sunken);
+  padding: 0 0.25rem;
+  font-size: 0.85em;
+}
+.release-notes a {
+  text-decoration: underline;
+}

@@ -1,0 +1,1 @@
+ALTER TABLE `events` ADD `cloud_folder` text;

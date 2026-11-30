@@ -1,0 +1,95 @@
+# Production setup. Every setting comes from `.env` (copy .env.example):
+#   cp .env.example .env && docker compose up -d
+#
+# The photo album for after the event (landing page, album, slideshow with music,
+# reactions) is optional: `docker compose --profile album up -d`. See album/README.md.
+#
+# Put a TLS-terminating reverse proxy in front (Caddy, Traefik, nginx…):
+# phone cameras only open on HTTPS pages. See docs/deployment.md.
+services:
+  partypicz:
+    image: ${PARTYPICZ_IMAGE:-ghcr.io/partypicz/partypicz:latest}
+    # To run your own build instead of the published image:
+    #   PARTYPICZ_IMAGE=partypicz-local docker compose build && PARTYPICZ_IMAGE=partypicz-local docker compose up -d
+    build: .
+    container_name: ${CONTAINER_NAME:-partypicz}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      # HOST_BIND=127.0.0.1 keeps it reachable only through the local reverse proxy.
+      - "${HOST_BIND:-0.0.0.0}:${HOST_PORT:-3000}:${PORT:-3000}"
+    volumes:
+      - ${DATA_PATH:-partypicz-data}:/data
+
+  # One-click updates from the admin (optional): `docker compose --profile updater up -d`,
+  # with UPDATER_TOKEN and UPDATER_URL=http://updater:9900 in .env. It holds the
+  # Docker socket, which is root on this host: it has no published port, needs the
+  # token, and only ever replaces the partypicz container with a newer partypicz image.
+  updater:
+    image: ${PARTYPICZ_IMAGE:-ghcr.io/partypicz/partypicz:latest}
+    profiles: ["updater"]
+    restart: unless-stopped
+    entrypoint: ["node", "/app/updater/server.mjs"]
+    environment:
+      UPDATER_TOKEN: ${UPDATER_TOKEN:-}
+      UPDATER_CONTAINER: ${CONTAINER_NAME:-partypicz}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The image's health check probes the app's port, which the updater doesn't serve.
+    healthcheck:
+      disable: true
+
+  # ── The album (optional): `docker compose --profile album up -d` ──────────
+  # Landing page, photo album and slideshow, for sharing the photos after the event.
+  album:
+    image: ${ALBUM_IMAGE:-ghcr.io/partypicz/partypicz-album:latest}
+    build: album/web
+    profiles: ["album"]
+    container_name: ${ALBUM_CONTAINER_NAME:-partypicz-album}
+    restart: unless-stopped
+    environment:
+      PUBLIC_URL: ${ALBUM_PUBLIC_URL:-}
+      ALBUM_API: album-api:8000
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${ALBUM_BIND:-0.0.0.0}:${ALBUM_PORT:-8080}:80"
+    volumes:
+      # Your site: site.json, img/, music/ (filled with the samples on first start).
+      - ${ALBUM_SITE_PATH:-./album-site}:/usr/share/nginx/html/site
+      # The built album (build-album writes it).
+      - ${ALBUM_PHOTOS_PATH:-./album-photos}:/usr/share/nginx/html/album/photos
+    depends_on:
+      - album-api
+
+  # Reactions (loves and likes) and the album tools:
+  #   docker compose run --rm album-api build-album
+  #   docker compose run --rm album-api level-music
+  #   docker compose run --rm album-api reset-reactions
+  album-api:
+    image: ${ALBUM_API_IMAGE:-ghcr.io/partypicz/partypicz-album-api:latest}
+    build: album/api
+    profiles: ["album"]
+    container_name: ${ALBUM_API_CONTAINER_NAME:-partypicz-album-api}
+    restart: unless-stopped
+    environment:
+      ALBUM_NAME: ${ALBUM_NAME:-photos}
+      ALBUM_ZIP: ${ALBUM_ZIP:-true}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      RATE_PER_MIN: ${ALBUM_RATE_PER_MIN:-120}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - album-reactions:/data
+      - ${ALBUM_PHOTOS_PATH:-./album-photos}:/album
+      - ${ALBUM_SITE_PATH:-./album-site}:/site
+      # build-album reads the event's photos from here (e.g. the folder the
+      # cloud export filled, or the unpacked ZIP from the admin).
+      - ${ALBUM_SOURCE_PATH:-./album-source}:/photos:ro
+      # level-music reads your songs from here.
+      - ${ALBUM_MUSIC_PATH:-./album-music}:/music-in:ro
+
+volumes:
+  partypicz-data:
+  album-reactions:
