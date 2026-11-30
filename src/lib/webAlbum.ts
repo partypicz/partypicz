@@ -134,14 +134,14 @@ export class AlbumServerError extends Error {
   }
 }
 
-async function albumApi<T>(path: string, init: { method?: string; json?: unknown; body?: Buffer } = {}): Promise<T> {
+async function albumApi<T>(path: string, init: { method?: string; json?: unknown; body?: Buffer; type?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { Authorization: `Bearer ${config.album.token}` };
   let body: BodyInit | undefined;
   if (init.json !== undefined) {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(init.json);
   } else if (init.body) {
-    headers["Content-Type"] = "image/jpeg";
+    headers["Content-Type"] = init.type ?? "image/jpeg";
     body = new Uint8Array(init.body);
   }
   let res: Response;
@@ -292,3 +292,32 @@ export async function deleteWebAlbum(eventId: string): Promise<void> {
   });
   getDb().delete(webAlbums).where(eq(webAlbums.eventId, eventId)).run();
 }
+
+// ---------------------------------------------------------------- music
+
+export const MAX_SONG_BYTES = 60 * 1024 * 1024;
+export const SONG_EXTENSIONS = [".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac"];
+
+export interface AlbumMusic {
+  /** `default`: the album server's songs; `own`: songs added for this album; `none`: no music. */
+  mode: "default" | "own" | "none";
+  tracks: { file: string; title: string }[];
+}
+
+function albumPath(eventId: string): string {
+  const row = getWebAlbum(eventId);
+  if (!row) throw new AlbumServerError("Publish the album first.", 404);
+  return `/admin/albums/${row.slug}/music`;
+}
+
+export const getAlbumMusic = async (eventId: string) => albumApi<AlbumMusic>(albumPath(eventId));
+
+/** Back to the default songs, or no music; either way the album's own songs are removed. */
+export const setAlbumMusicMode = async (eventId: string, mode: "default" | "none") => albumApi<AlbumMusic>(albumPath(eventId), { json: { mode } });
+
+/** One song for this album: the album server levels it to the same loudness as the others. Plays at once. */
+export async function addAlbumSong(eventId: string, name: string, file: Buffer, type: string): Promise<AlbumMusic> {
+  return albumApi<AlbumMusic>(`${albumPath(eventId)}?name=${encodeURIComponent(name.slice(0, 200))}`, { method: "PUT", body: file, type: type || "application/octet-stream" });
+}
+
+export const removeAlbumSong = async (eventId: string, file: string) => albumApi<AlbumMusic>(`${albumPath(eventId)}/${encodeURIComponent(file)}`, { method: "DELETE" });

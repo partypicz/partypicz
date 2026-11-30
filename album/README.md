@@ -151,16 +151,26 @@ language or just other words:
 
 ## Music
 
-Four sample songs play with every album's slideshow. To use yours, put them in
-`album-music/` (MP3, M4A, AAC, OGG, Opus, WAV, FLAC) and run:
+Four sample songs play with every album's slideshow until you choose others.
+
+**For one album, in the admin:** once the album is published, its Album tab
+has a **Music** section: *Default songs*, *Our own songs* or *No music*. With
+*Our own songs*, **Add songs** takes MP3, M4A, AAC, OGG, Opus, WAV or FLAC
+files (up to 60 MB each) from your phone or computer. Each is set to the same
+loudness as the others on the album server and plays at once, no rebuild
+needed; they play in the order added, titled from their file names. Remove one
+with its bin button, or go back to the default songs.
+
+**The default songs, for every album, on the server:** put your songs in
+`album-music/` and run:
 
 ```bash
-docker compose run --rm album-api level-music              # for every album
-docker compose run --rm album-api level-music <album>      # for one album only
+docker compose run --rm album-api level-music              # the default songs, for every album
+docker compose run --rm album-api level-music <album>      # one album's own songs
 ```
 
-Every song comes out at the same loudness (EBU R128, −14 LUFS, 128 kbit/s) as
-`01.mp3`, `02.mp3`..., with `tracks.json`, the playlist:
+Either way every song comes out at the same loudness (EBU R128, −14 LUFS,
+128 kbit/s) as `01.mp3`, `02.mp3`..., with `tracks.json`, the playlist:
 
 ```json
 [{ "file": "01.mp3", "title": "City Sunshine" }]

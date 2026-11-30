@@ -20,6 +20,10 @@ carries "Authorization: Bearer <ALBUM_ADMIN_TOKEN>"; without a token they are of
   POST   /admin/albums/<slug>/publish {"order": [ids], "site": {...}, "cover", "gallery"}
                                           builds in the background; follow it with GET
   DELETE /admin/albums/<slug>             the album and its reactions
+  GET    /admin/albums/<slug>/music       {"mode": "default"|"own"|"none", "tracks"}
+  POST   /admin/albums/<slug>/music {"mode": "default"|"none"}
+  PUT    /admin/albums/<slug>/music?name=<file name>   one song (the body), levelled and added
+  DELETE /admin/albums/<slug>/music/<file>             one song removed (01-3fa9c2.mp3)
 
 Env: ALBUMS_DIR (/albums), DB (/data/reactions.db), PORT (8000), RATE_PER_MIN (120),
 ALBUM_ADMIN_TOKEN, ALBUM_DOMAIN, MAX_PHOTO_MB (100).
@@ -43,6 +47,7 @@ CID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 RATE_PER_MIN = int(os.environ.get("RATE_PER_MIN", "120"))
 TOKEN = os.environ.get("ALBUM_ADMIN_TOKEN", "")
 MAX_PHOTO = int(os.environ.get("MAX_PHOTO_MB", "100")) * 1024 * 1024
+MAX_SONG = int(os.environ.get("MAX_SONG_MB", "60")) * 1024 * 1024
 
 lock = threading.Lock()
 hits = {}  # ip -> [window_start, count]
@@ -258,6 +263,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("photo too large or empty")
             albums.save_source(slug, parts[2], self.rfile, length)
             return self.send_json(200, {"stored": parts[2]})
+        if parts[1:2] == ["music"]:
+            return self.music(method, slug, parts[2:])
         if parts[1:] == ["publish"] and method == "POST":
             if albums.job(slug).get("state") == "building":
                 return self.send_json(409, {"error": "already publishing"})
@@ -276,6 +283,27 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(409, {"error": "photos missing", "missing": missing[:50]})
             albums.publish_in_background(slug, order, site, cover, gallery)
             return self.send_json(202, {"job": albums.job(slug)})
+        return self.send_json(404, {"error": "not found"})
+
+
+    def music(self, method, slug, rest):
+        """GET: mode and playlist. POST {"mode": "default"|"none"}. PUT ?name=<file name>: add a song (the body).
+        DELETE /<NN.mp3>: remove a song."""
+        if not rest and method == "GET":
+            return self.send_json(200, albums.music_state(slug))
+        if not rest and method == "POST":
+            mode = self.body_json(256).get("mode")
+            if mode not in ("default", "none"):
+                raise ValueError("mode: default or none")
+            return self.send_json(200, albums.set_music_mode(slug, mode))
+        if not rest and method == "PUT":
+            length = int(self.headers.get("Content-Length") or 0)
+            if length <= 0 or length > MAX_SONG:
+                raise ValueError(f"a song is at most {MAX_SONG // (1024 * 1024)} MB")
+            name = (parse_qs(urlparse(self.path).query).get("name") or ["song.mp3"])[0]
+            return self.send_json(200, albums.add_song(slug, name, self.rfile, length))
+        if len(rest) == 1 and method == "DELETE":
+            return self.send_json(200, albums.remove_song(slug, rest[0]))
         return self.send_json(404, {"error": "not found"})
 
 

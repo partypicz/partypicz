@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
 import { CopyField } from "@/components/admin/CopyField";
+import { WebAlbumMusic } from "@/components/admin/WebAlbumMusic";
 import { useT } from "@/components/I18nProvider";
 import { Badge, Button, Card, CardTitle, Field, Input, Textarea } from "@/components/ui";
 import { api, ApiError } from "@/lib/client/api";
@@ -180,6 +181,8 @@ export function WebAlbumPanel({ eventId, eventName, locale }: { eventId: string;
           </Field>
           {album && <p className="text-xs text-ink-muted">{t("admin.webAlbum.wordsApply")}</p>}
         </Card>
+
+        {album && <WebAlbumMusic eventId={eventId} />}
       </div>
 
       <div className="space-y-6">

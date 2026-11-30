@@ -28,6 +28,8 @@ by achedon12 (MIT). This first release is everything Guestroll 0.6.2 does, plus:
   once it has ended), *Rebuild album* after photos are added, hidden or
   deleted (only new photos are sent; the address and every love and like
   stay), *Delete album*, the address with a QR code, and the album's words.
+- The album's **Music**: the default songs, the hosts' own (added from a phone
+  or computer, each levelled to the same loudness, playing at once), or none.
 - Album tools for albums made without the app: `new-album` (from a folder of
   photos), `build-album`, `level-music` (every song at the same loudness),
   `reset-reactions`, `delete-album`, `list`.

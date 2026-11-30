@@ -290,7 +290,7 @@ def render_pages(slug):
                                 ("album/index.html", "album/index.html", "/album/", "../site/")):
         with open(os.path.join(ENGINE, tpl), encoding="utf-8") as f:
             text = f.read()
-        picture = (f"{url}/site/{img}" if url else rel + img) if img else ""
+        picture = ((f"{url}/site/{img}" if url else rel + img) + (f"?v={site['v']}" if site.get("v") else "")) if img else ""
         for key, value in (("__TITLE__", title), ("__DESCRIPTION__", desc),
                            ("__IMAGE__", picture), ("__URL__", url + page if url else "")):
             text = text.replace(key, html.escape(value, quote=True))
@@ -306,6 +306,95 @@ def ensure_music(slug):
     music = path(slug, "public", "site", "music")
     if not os.path.lexists(music):
         os.symlink("../../../_music", music)
+
+
+# ---------------------------------------------------------------- an album's own music
+
+AUDIO_EXT = (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac", ".webm")
+
+
+def music_state(slug):
+    """{"mode": "default"|"own"|"none", "tracks": [{"file", "title"}]}"""
+    music = path(slug, "public", "site", "music")
+    if os.path.islink(music) or not os.path.isdir(music):
+        return {"mode": "default", "tracks": read_json(os.path.join(MUSIC, "tracks.json"), []) or []}
+    tracks = read_json(os.path.join(music, "tracks.json"), []) or []
+    return {"mode": "own" if tracks else "none", "tracks": tracks}
+
+
+def own_music_dir(slug):
+    """The album's own music folder (made empty, in place of the default songs, when needed)."""
+    music = path(slug, "public", "site", "music")
+    if os.path.islink(music):
+        os.remove(music)
+    if not os.path.isdir(music):
+        os.makedirs(music)
+        write_json(os.path.join(music, "tracks.json"), [], pretty=True)
+    return music
+
+
+def set_music_mode(slug, mode):
+    """`default`: the default songs; `none`: no music (the buttons hide). Own songs are removed."""
+    with lock_for(slug):
+        music = path(slug, "public", "site", "music")
+        if os.path.islink(music):
+            os.remove(music)
+        elif os.path.isdir(music):
+            shutil.rmtree(music)
+        if mode == "default":
+            ensure_music(slug)
+        else:
+            own_music_dir(slug)
+        give(path(slug, "public", "site"))
+    return music_state(slug)
+
+
+def add_song(slug, name, stream, length):
+    """Levels one song (same loudness as every other) and adds it to the album's own playlist."""
+    import level_music
+    ext = os.path.splitext(name or "")[1].lower()
+    if ext not in AUDIO_EXT:
+        raise ValueError("not a song: mp3, m4a, aac, ogg, opus, wav or flac")
+    with lock_for(slug):
+        music = own_music_dir(slug)
+        tmp = os.path.join(music, f".upload{ext}")
+        left = length
+        with open(tmp, "wb") as f:
+            while left > 0:
+                chunk = stream.read(min(left, 1 << 20))
+                if not chunk:
+                    raise ValueError("upload cut short")
+                f.write(chunk)
+                left -= len(chunk)
+        tracks = read_json(os.path.join(music, "tracks.json"), []) or []
+        # A new name for every song, never reused: a cached copy of an old song can't play in its place.
+        file = f"{len(tracks) + 1:02d}-{secrets.token_hex(3)}.mp3"
+        try:
+            level_music.level(tmp, os.path.join(music, file))
+        except (subprocess.CalledProcessError, ValueError, KeyError):
+            raise ValueError("this file could not be read as a song")
+        finally:
+            os.remove(tmp)
+        tracks.append({"file": file, "title": level_music.title_of(os.path.basename(name))[:120]})
+        write_json(os.path.join(music, "tracks.json"), tracks, pretty=True)
+        give(music)
+    return music_state(slug)
+
+
+def remove_song(slug, file):
+    with lock_for(slug):
+        music = path(slug, "public", "site", "music")
+        if os.path.islink(music) or not os.path.isdir(music):
+            return music_state(slug)
+        tracks = read_json(os.path.join(music, "tracks.json"), []) or []
+        keep = [t for t in tracks if t.get("file") != file]
+        if len(keep) != len(tracks) and re.fullmatch(r"\d{2,3}(-[0-9a-f]{6})?\.mp3", file or ""):
+            try:
+                os.remove(os.path.join(music, file))
+            except FileNotFoundError:
+                pass
+        write_json(os.path.join(music, "tracks.json"), keep, pretty=True)
+    return music_state(slug)
 
 
 def ensure_default_music():
@@ -419,7 +508,10 @@ def _publish(slug, order, site, cover, gallery):
         link(path(slug, "cache", f"{pid}.l.jpg"), os.path.join(nxt, "large", base))
         link(path(slug, "source", f"{pid}.jpg"), os.path.join(nxt, "orig", base))
         photos.append({"n": n, "w": made[pid]["w"], "h": made[pid]["h"], "id": pid})
-    listing = {"prefix": prefix, "photos": photos}
+    # The version: pages add it to every file's address, so a changed album is never served
+    # from a copy cached under the same name (a proxy or CDN may keep files for hours).
+    version = format(int(time.time() * 1000), "x")
+    listing = {"prefix": prefix, "v": version, "photos": photos}
     if photos and os.environ.get("ALBUM_ZIP", "true").lower() not in ("0", "false", "no"):
         zname = f"{prefix}.zip"
         with zipfile.ZipFile(os.path.join(nxt, zname), "w", zipfile.ZIP_STORED) as z:
@@ -437,6 +529,9 @@ def _publish(slug, order, site, cover, gallery):
     shutil.rmtree(old, ignore_errors=True)
 
     # 4. pages, closing, and the photos that left the album
+    site_now = read_json(site_path, {}) or {}
+    site_now["v"] = version
+    write_json(site_path, site_now, pretty=True)
     render_pages(slug)
     check_closed(slug)
     keep = set(order)

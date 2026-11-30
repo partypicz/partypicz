@@ -334,6 +334,8 @@
   }
 
   getJson('site/site.json').catch(function () { return {}; }).then(function (s) {
+    // The site's version (site.json "v"): new pictures are never served from an old cached copy.
+    var sv = s.v ? '?v=' + encodeURIComponent(s.v) : '';
     if (s.accent) {
       document.documentElement.style.setProperty('--pink', s.accent);
       document.documentElement.style.setProperty('--pink-deep', 'color-mix(in srgb, ' + s.accent + ' 72%, #000)');
@@ -350,7 +352,7 @@
     el('closedMsg').textContent = s.closedMessage || 'This album has now closed. Thank you!';
 
     if (s.cover && s.cover.image) {
-      el('coverImg').src = 'site/' + s.cover.image;
+      el('coverImg').src = 'site/' + s.cover.image + sv;
       el('coverImg').alt = s.cover.caption || '';
       text('coverCaption', s.cover.caption);
       el('cover').hidden = false;
@@ -362,7 +364,7 @@
       f.style.transform = 'rotate(' + tilt[i % tilt.length] + 'deg)';
       f.style.width = width[i % width.length] + '%';
       var img = document.createElement('img');
-      img.loading = 'lazy'; img.src = 'site/' + g.image; img.alt = g.caption || '';
+      img.loading = 'lazy'; img.src = 'site/' + g.image + sv; img.alt = g.caption || '';
       f.appendChild(img);
       if (g.caption) {
         var c = document.createElement('figcaption');
@@ -390,7 +392,7 @@
   getJson('album/photos/photos.json').then(function (d) {
     el('count').textContent = d.photos.length;
     if (d.zip) {
-      el('zipLink').href = 'album/photos/' + d.zip;
+      el('zipLink').href = 'album/photos/' + d.zip + (d.v ? '?v=' + encodeURIComponent(d.v) : '');
       el('zipSize').textContent = d.zipBytes ? '(ZIP · ' + mb(d.zipBytes) + ')' : '';
       el('zipLink').hidden = false;
     }

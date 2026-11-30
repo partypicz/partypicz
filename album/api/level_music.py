@@ -4,11 +4,11 @@
   level_music.py [IN] [OUT]      (defaults: /music-in and /site/music)
 
 Reads every audio file in IN (mp3, m4a, aac, ogg, opus, wav, flac), in name order,
-and writes OUT/01.mp3, OUT/02.mp3, ... at the same loudness (two-pass EBU R128:
+and writes OUT/01-<tag>.mp3, OUT/02-<tag>.mp3, ... (a new tag each run) at the same loudness (two-pass EBU R128:
 -14 LUFS, peaks under -1.5 dBTP; 128 kbit/s, 44.1 kHz, tags stripped), then
 OUT/tracks.json, the playlist the album's slideshow plays:
 
-  [{"file": "01.mp3", "title": "First song"}, ...]
+  [{"file": "01-3fa9c2.mp3", "title": "First song"}, ...]
 
 Titles come from the file names ("01 - First song.mp3" -> "First song"); edit
 tracks.json to change them. Files already in OUT are replaced.
@@ -16,6 +16,7 @@ tracks.json to change them. Files already in OUT are replaced.
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 
@@ -58,11 +59,13 @@ def main():
         sys.exit(f"no audio files found in {src}")
     os.makedirs(out, exist_ok=True)
     for f in os.listdir(out):
-        if re.fullmatch(r"\d{2,3}\.mp3", f):
+        if re.fullmatch(r"\d{2,3}(-[0-9a-f]{6})?\.mp3", f):
             os.remove(os.path.join(out, f))
     tracks = []
+    # New names on every run: a cached copy of an earlier song can't play in its place.
+    run = secrets.token_hex(3)
     for i, name in enumerate(names, start=1):
-        file = f"{i:02d}.mp3"
+        file = f"{i:02d}-{run}.mp3"
         before = level(os.path.join(src, name), os.path.join(out, file))
         tracks.append({"file": file, "title": title_of(name)})
         print(f"{file}  {before:6.1f} LUFS -> -14  {name}")

@@ -364,6 +364,9 @@
   function L(key, fallback) { return typeof labels[key] === 'string' ? labels[key] : fallback; }
 
   function file(p) { return prefix + '-' + String(p.n).padStart(4, '0') + '.jpg'; }
+  // The album's version (photos.json "v"): a rebuilt album's files are never served from an old cached copy.
+  var ver = '';
+  function at(dir, p) { return 'photos/' + dir + '/' + file(p) + ver; }
 
   // ---- reactions: one anonymous id per device ----
   var cid = null;
@@ -403,9 +406,10 @@
   ]).then(function (res) {
     var d = res[0], r = res[1];
     prefix = d.prefix || prefix;
+    ver = d.v ? '?v=' + encodeURIComponent(d.v) : '';
     if (d.zip) {
       var z = document.getElementById('zip');
-      z.href = 'photos/' + d.zip; z.hidden = false;
+      z.href = 'photos/' + d.zip + ver; z.hidden = false;
       if (d.zipBytes) document.getElementById('zipSize').textContent = d.zipBytes >= 1e9 ? (d.zipBytes / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(d.zipBytes / 1e6)) + ' MB';
     }
     counts = r.counts || {};
@@ -423,7 +427,7 @@
       img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
       img.onload = function () { img.classList.add('loaded'); };
       img.onerror = img.onload;
-      img.src = 'photos/thumb/' + file(p);
+      img.src = at('thumb', p);
       if (img.complete) img.classList.add('loaded');
       setTimeout(function () { img.classList.add('loaded'); }, 4000);
       b.appendChild(img);
@@ -508,7 +512,7 @@
     resetZoom();
     cur = (i + photos.length) % photos.length;
     var p = photos[cur], seq = ++showSeq;
-    var src = 'photos/large/' + file(p);
+    var src = at('large', p);
     var pre = new Image();
     var fadedOut = !slide, loaded = false;
     function reveal() {
@@ -528,12 +532,12 @@
     pre.src = src;
     if (slide) setTimeout(function () { if (seq === showSeq && !loaded) lbStage.classList.add('loading'); }, FADE_MS + 300);
     lbCount.textContent = (cur + 1) + ' / ' + photos.length;
-    lbSave.href = 'photos/orig/' + file(p);
+    lbSave.href = at('orig', p);
     lbSave.setAttribute('download', file(p));
     // warm the neighbours
     [cur + 1, cur - 1].forEach(function (j) {
       var q = photos[(j + photos.length) % photos.length];
-      (new Image()).src = 'photos/large/' + file(q);
+      (new Image()).src = at('large', q);
     });
     renderReactions();
     history.replaceState(history.state, '', '#' + p.n);

@@ -258,8 +258,12 @@ stays on its photo. At the end of its closing day an album closes by itself and
 shows only its thank-you message. **Delete album** removes it: its address
 shows "No album here" from then on.
 
-Music, the album tools (an album from a folder of photos, without the app),
-extra words and labels: the [album guide](album/README.md).
+**Music:** four free sample songs play with every slideshow. In the Album tab's
+**Music** section, choose *Our own songs* and add yours from your phone or
+computer (each set to the same loudness, playing at once), or *No music*.
+
+The default songs for every album, the album tools (an album from a folder of
+photos, without the app), extra words and labels: the [album guide](album/README.md).
 
 ## Screenshots
 

@@ -14,6 +14,7 @@ interface FakeAlbum {
   ref: string | null;
   sources: Map<string, number>;
   published: { order: string[]; site: Record<string, unknown>; cover: string | null; gallery: string[] }[];
+  music: { mode: "default" | "own" | "none"; tracks: { file: string; title: string; bytes: number }[] };
 }
 const albums = new Map<string, FakeAlbum>();
 const calls: string[] = [];
@@ -33,7 +34,7 @@ beforeEach(async () => {
       if (parts.length === 0 && req.method === "POST") {
         const { title, ref } = JSON.parse(body.toString());
         const slug = `${String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-k7f3`;
-        albums.set(slug, { title, ref, sources: new Map(), published: [] });
+        albums.set(slug, { title, ref, sources: new Map(), published: [], music: { mode: "default", tracks: [] } });
         return send(201, { slug });
       }
       const album = albums.get(parts[0]);
@@ -41,6 +42,17 @@ beforeEach(async () => {
       if (parts.length === 1 && req.method === "GET") return send(200, { sources: [...album.sources.keys()], job: { state: "done", done: 0, total: 0 } });
       if (parts.length === 1 && req.method === "DELETE") return albums.delete(parts[0]), send(200, {});
       if (parts[1] === "source" && req.method === "PUT") return album.sources.set(parts[2], body.length), send(200, {});
+      if (parts[1] === "music") {
+        const m = album.music;
+        if (req.method === "PUT") {
+          const name = new URL(req.url!, "http://x").searchParams.get("name") ?? "";
+          m.mode = "own";
+          m.tracks.push({ file: `${String(m.tracks.length + 1).padStart(2, "0")}.mp3`, title: name.replace(/\.[a-z0-9]+$/i, ""), bytes: body.length });
+        }
+        if (req.method === "POST") Object.assign(m, { mode: JSON.parse(body.toString()).mode, tracks: [] });
+        if (req.method === "DELETE") m.tracks = m.tracks.filter((t) => t.file !== parts[2]);
+        return send(200, { mode: m.mode, tracks: m.tracks.map(({ file, title }) => ({ file, title })) });
+      }
       if (parts[1] === "publish" && req.method === "POST") {
         const d = JSON.parse(body.toString());
         // the server drops what is no longer in the order
@@ -164,6 +176,27 @@ describe("the event's album on the album server", () => {
     const row = await publish(again.event.id);
     expect(row.status).toBe("failed");
     expect(row.error).toContain("no longer on the album server");
+  });
+});
+
+describe("the album's music", () => {
+  it("needs a published album, then adds, removes and switches songs on the album server", async () => {
+    env = await freshEnv(albumEnv());
+    const { event } = await eventWithPhotos("Jane & Harry", 1);
+    const web = await import("@/lib/webAlbum");
+    await expect(web.getAlbumMusic(event.id)).rejects.toThrow("Publish the album first");
+
+    await publish(event.id);
+    expect((await web.getAlbumMusic(event.id)).mode).toBe("default");
+    const song = Buffer.alloc(2048, 7);
+    let music = await web.addAlbumSong(event.id, "01 - First dance.mp3", song, "audio/mpeg");
+    expect(music).toEqual({ mode: "own", tracks: [{ file: "01.mp3", title: "01 - First dance" }] });
+    expect(albums.get("jane-harry-k7f3")!.music.tracks[0].bytes).toBe(2048);
+    music = await web.addAlbumSong(event.id, "Last waltz.m4a", song, "audio/mp4");
+    music = await web.removeAlbumSong(event.id, "01.mp3");
+    expect(music.tracks.map((t) => t.title)).toEqual(["Last waltz"]);
+    expect(await web.setAlbumMusicMode(event.id, "none")).toEqual({ mode: "none", tracks: [] });
+    expect((await web.setAlbumMusicMode(event.id, "default")).mode).toBe("default");
   });
 });
 
