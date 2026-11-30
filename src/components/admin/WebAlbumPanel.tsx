@@ -73,7 +73,8 @@ export function WebAlbumPanel({ eventId, eventName, locale }: { eventId: string;
 
   async function publish() {
     if (!state || !form) return;
-    const ending = !state.ended;
+    // Only the first publish ends the event; a rebuild never does.
+    const ending = !state.album && !state.ended;
     if (ending && !window.confirm(t("admin.webAlbum.publishEndConfirm", { name: eventName }))) return;
     setBusy("publish");
     setError(null);
