@@ -82,7 +82,8 @@ and photos per challenge.
   the booth is ready for the next group. It keeps the screen on, has no
   per-guest limit, and needs HTTPS for the camera. *New link* replaces it (the
   booth set up with the old one stops), *Turn off* disables it.
-- **Printable poster**: an A4 card with the event name, date and QR code.
+- **Printable poster**: an A4 page with the event name, the Wi-Fi code (when
+  the live wall has one set up) and the guest QR code.
 - **Printable album**: a PDF to send to a printer, with a cover (name, date,
   logo, number of photos), then the visible photos (or the favorites) in the
   order they were taken, 1, 2 or 4 per A4 page, each credited to the guest who

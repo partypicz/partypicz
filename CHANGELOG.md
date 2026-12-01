@@ -11,7 +11,7 @@ always run on their own at startup; take a backup first all the same
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-11-30
+## [1.0.0] - 2026-12-01
 
 PartyPicz is based on [Guestroll](https://github.com/achedon12/guestroll) 0.6.2
 by achedon12 (MIT). This first release is everything Guestroll 0.6.2 does, plus:
@@ -48,6 +48,10 @@ by achedon12 (MIT). This first release is everything Guestroll 0.6.2 does, plus:
 
 ### Changed
 
+- **The printable poster** (QR & sharing): the event's name between two lines
+  in the QR codes' accent colour, "Scan to join <network>" with the Wi-Fi code
+  when the wall has one, and "Scan to share your pictures" with the guest
+  code, on one A4 page. No date, address or "no app" line.
 - **A new event's live wall** starts with the settings used at a real party:
   the full-screen slideshow, 5 seconds a photo, guestbook messages shown, the
   guest address hidden from the top, and a QR card every 4 photos saying

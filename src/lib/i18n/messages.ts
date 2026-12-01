@@ -400,7 +400,7 @@ const en = {
       download: "Download",
       size: "Size",
     },
-    poster: { print: "Print", scan: "Scan to share your photos", noApp: "No app, no account: just your camera." },
+    poster: { print: "Print", scan: "Scan to share your pictures", wifi: "Scan to join {name}" },
     wall: {
       waiting: "Waiting for the first photo…",
       by: "by {name}",
@@ -1339,7 +1339,7 @@ const fr: DeepPartialStrings<Messages> = {
       download: "Télécharger",
       size: "Taille",
     },
-    poster: { print: "Imprimer", scan: "Scanne pour partager tes photos", noApp: "Sans appli, sans compte : juste ton appareil photo." },
+    poster: { print: "Imprimer", scan: "Scanne pour partager tes photos", wifi: "Scanne pour rejoindre {name}" },
     wall: {
       waiting: "En attente de la première photo…",
       by: "par {name}",
@@ -2274,7 +2274,7 @@ const it: DeepPartialStrings<Messages> = {
       download: "Scarica",
       size: "Dimensione",
     },
-    poster: { print: "Stampa", scan: "Scansiona per condividere le tue foto", noApp: "Niente app, niente account: solo la tua fotocamera." },
+    poster: { print: "Stampa", scan: "Scansiona per condividere le tue foto", wifi: "Scansiona per collegarti a {name}" },
     wall: {
       waiting: "In attesa della prima foto…",
       by: "di {name}",
@@ -3209,7 +3209,7 @@ const es: DeepPartialStrings<Messages> = {
       download: "Descargar",
       size: "Tamaño",
     },
-    poster: { print: "Imprimir", scan: "Escanea para compartir tus fotos", noApp: "Sin app, sin cuenta: solo tu cámara." },
+    poster: { print: "Imprimir", scan: "Escanea para compartir tus fotos", wifi: "Escanea para conectarte a {name}" },
     wall: {
       waiting: "Esperando la primera foto…",
       by: "de {name}",
@@ -4144,7 +4144,7 @@ const de: DeepPartialStrings<Messages> = {
       download: "Herunterladen",
       size: "Größe",
     },
-    poster: { print: "Drucken", scan: "Scannen und eigene Fotos teilen", noApp: "Keine App, kein Konto: nur deine Kamera." },
+    poster: { print: "Drucken", scan: "Scannen und eigene Fotos teilen", wifi: "Scannen und mit {name} verbinden" },
     wall: {
       waiting: "Warte auf das erste Foto…",
       by: "von {name}",

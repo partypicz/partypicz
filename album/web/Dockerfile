@@ -21,4 +21,4 @@ ENV ALBUM_API=album-api:8000 \
     NGINX_ENVSUBST_FILTER=ALBUM_API
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD wget -q -O /dev/null http://localhost/health || exit 1
+  CMD wget -q -O /dev/null http://127.0.0.1/health || exit 1

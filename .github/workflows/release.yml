@@ -78,6 +78,7 @@ jobs:
           provenance: true
           sbom: true
 
+      # "--" before the platform: "digest-album-*" would also take album-api's.
       - name: Keep the digest for the join
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
@@ -87,7 +88,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: digest-${{ matrix.image.name }}-${{ steps.names.outputs.arch }}
+          name: digest-${{ matrix.image.name }}--${{ steps.names.outputs.arch }}
           path: /tmp/digests/*
           if-no-files-found: error
           retention-days: 1
@@ -112,7 +113,7 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           path: /tmp/digests
-          pattern: digest-${{ matrix.image.name }}-*
+          pattern: digest-${{ matrix.image.name }}--*
           merge-multiple: true
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
