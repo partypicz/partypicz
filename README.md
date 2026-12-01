@@ -130,15 +130,21 @@ All three are built for `amd64` and `arm64` (a Raspberry Pi works).
 `docker-compose.yml` pinned to that version and a commented `.env.example`), or
 clone this repository.
 
-**2. Settings.** Copy `.env.example` to `.env` and fill in at least:
+**2. Settings.** Copy `.env.example` to `.env` (Compose refuses to start
+without a `.env` file) and fill in at least:
 
 ```ini
 PUBLIC_URL=https://party.example.com        # the app's address, encoded in the QR codes
 ADMIN_PASSWORD=choose-a-long-password        # the admin account's password
 TZ=Europe/London                             # your time zone
+PUID=1000                                    # your user and group (`id -u`, `id -g`): the files
+PGID=1000                                    #   PartyPicz writes on this machine belong to you
 ALBUM_DOMAIN=example.com                     # albums at https://<album>.example.com (only with the albums)
 ALBUM_ADMIN_TOKEN=<openssl rand -hex 32>     # shared by the app and the album server
 ```
+
+Every other setting has a working default (ports, folders, limits): see
+[Settings](#settings).
 
 **3. Start.**
 
@@ -151,16 +157,59 @@ mkdir -p albums album-source album-music
 docker compose --profile album up -d
 ```
 
-Set `PUID` and `PGID` in `.env` to your user (`id -u`, `id -g`): the files
-the containers write in these folders then belong to you.
+Both start again by themselves after a reboot (`restart: unless-stopped`).
 
 **4. Point your domains at them.** The app answers on port `3000`, the albums
-on `8080`: every name under `ALBUM_DOMAIN` (a wildcard, `*`). Behind a reverse proxy, set `TRUST_PROXY=true`, and `HOST_BIND=127.0.0.1`
-and `ALBUM_BIND=127.0.0.1` so they are only reachable through it.
+on `8080`: every name under `ALBUM_DOMAIN` (a wildcard, `*`). Phones only open
+the camera on HTTPS pages, so put both behind HTTPS. Then set
+`TRUST_PROXY=true`, and `HOST_BIND=127.0.0.1` and `ALBUM_BIND=127.0.0.1` so
+they are only reachable that way.
+
+- **Cloudflare Tunnel** (no open ports, works on a home connection): in Zero
+  Trust → Networks → Tunnels → your tunnel → **Public Hostname**, add two
+  entries:
+
+  | Subdomain | Domain | Service |
+  |---|---|---|
+  | `party` | `example.com` | `http://localhost:3000` (the app: `PUBLIC_URL=https://party.example.com`) |
+  | `*` | `example.com` | `http://localhost:8080` (every album: `ALBUM_DOMAIN=example.com`) |
+
+  Names you've added one by one keep working: an exact name wins over `*`. If
+  Cloudflare doesn't add the `*` DNS record by itself, add a CNAME record `*`
+  pointing at the tunnel, like the others.
+- **Your own reverse proxy** (Caddy, Traefik, nginx): the
+  [deployment guide](docs/deployment.md) has copy-paste setups. The albums need
+  a wildcard DNS record and certificate for `*.example.com`, passed to port
+  `8080` with the `Host` header unchanged.
 
 **5. Sign in** at `PUBLIC_URL/admin` as `admin`. Forgot to set
 `ADMIN_PASSWORD`? A password is generated on the first start and printed once
 in `docker logs partypicz`.
+
+### Where everything is kept
+
+Nextcloud or any other cloud is **not** needed: everything stays on the
+machine that runs PartyPicz, in ordinary folders you can back up.
+
+| What | Where | Setting |
+|---|---|---|
+| The database and every photo, video and voice note | the `partypicz-data` Docker volume, or the folder you choose | `DATA_PATH` |
+| Every published album: its photos, pages, words, songs | `./albums`, next to `docker-compose.yml` | `ALBUMS_PATH` |
+| Loves and likes | the `album-reactions` Docker volume | (none) |
+
+To keep the photos in a folder of your own instead of a Docker volume, for
+example in your home directory, set before the first start:
+
+```ini
+DATA_PATH=/home/you/partypicz/data        # any folder: the app hands it to PUID:PGID at start
+ALBUMS_PATH=/home/you/partypicz/albums    # create it first (mkdir -p), so it belongs to you
+```
+
+Photos can also go to an S3-compatible bucket (`STORAGE_DRIVER=s3`). The
+**cloud export** is an extra: it copies each event's originals to a Nextcloud
+or any WebDAV folder, by hand or when uploads close, on top of what is kept
+here. **Backups:** Admin → Settings → Data makes one archive of the database and
+photos (`BACKUP_CRON` schedules them); copy `ALBUMS_PATH` as well.
 
 To update: `docker compose pull && docker compose --profile album up -d`.
 Database changes apply by themselves; take a backup first (Admin → Settings →

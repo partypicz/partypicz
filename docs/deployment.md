@@ -165,6 +165,11 @@ tar czf partypicz-$(date +%F).tgz -C /var/lib/docker/volumes/partypicz-data/_dat
 
 Copying the folder while the container is stopped works just as well.
 
+The published albums are not in this backup: they live in `ALBUMS_PATH`
+(`./albums` next to `docker-compose.yml` by default), with their loves and likes
+in the `album-reactions` volume. Copy that folder too; an album can also be
+published again from its event, at a new address.
+
 ## Upgrades
 
 PartyPicz checks GitHub for new releases every 12 hours. When one is out, the
